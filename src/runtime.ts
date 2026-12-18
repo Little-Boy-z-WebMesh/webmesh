@@ -1,3 +1,4 @@
+import draft7 from "ajv/lib/refs/json-schema-draft-07.json";
 import { Validator, type Schema } from "@cfworker/json-schema";
 import { AgentNetwork, validateNetwork } from "../vendor/runtime/kernel.js";
 export const { role, sites, brand } = __APP__;
@@ -57,6 +58,8 @@ export type Receipt = {
   status: string;
   requestId: string;
   recordedAt: string;
+  planHash: string;
+  departureDate: string;
 };
 export function check(schema: Schema, data: unknown, label: string) {
   const result = new Validator(schema, "7", false).validate(data);
@@ -127,6 +130,9 @@ export function safeURL(value: string, base?: string | URL) {
   );
   return u;
 }
+function validateSchema(schema: Schema, path: string) {
+  check(draft7 as Schema, schema, path);
+}
 export function validateGraph(data: any, entry: any) {
   check(graphSchema, data, "Network");
   const seen = new Set<string>();
@@ -141,11 +147,27 @@ export function validateGraph(data: any, entry: any) {
       !t.class && !t.code && !t.executable,
       "Unsupported executable definition",
     );
-    if (!t.toolbox)
+    if (!t.toolbox) {
       assert(
-        t.instructions && t.function?.description && Array.isArray(t.tools),
+        typeof t.instructions === "string" &&
+          t.instructions.trim() &&
+          typeof t.function?.description === "string" &&
+          t.function.description.trim() &&
+          Array.isArray(t.tools),
         "Incomplete agent " + t.name,
       );
+      if (t.function.parameters !== undefined)
+        validateSchema(t.function.parameters, t.name + ".function.parameters");
+      for (const ref of t.tools) {
+        assert(
+          (typeof ref === "string" && ref.length > 0) ||
+            typeof ref?.url === "string",
+          "Invalid tool reference in " + t.name,
+        );
+        if (typeof ref !== "string" || ref.includes("://"))
+          safeURL(typeof ref === "string" ? ref : ref.url);
+      }
+    }
   }
   assert(
     !/\$\{[^}]+\}|"(?:__proto__|prototype|constructor)"\s*:|"sly_data"\s*:\s*(true|"\*")/.test(
@@ -169,19 +191,27 @@ export function validateGraph(data: any, entry: any) {
   );
   const { errors } = validateNetwork(graph);
   assert(!errors.length, errors.join(" / "));
-  const visited = new Set<string>();
-  function visit(name: string, stack: string[]) {
+  // Memoize heights, not just visits. A shared subtree can be reached by a longer path.
+  const heights = new Map<string, number>();
+  function height(name: string, stack: string[]): number {
     assert(!stack.includes(name), "Composition cycle at " + name);
-    if (visited.has(name)) return;
+    const known = heights.get(name);
+    if (known !== undefined) return known;
     assert(stack.length < 8, "Agent depth budget exceeded");
-    for (const ref of graph.getAgentSpec(name)?.tools ?? [])
-      if (seen.has(ref)) visit(ref, [...stack, name]);
-    visited.add(name);
+    let result = 1;
+    for (const ref of graph.getAgentSpec(name)?.tools ?? []) {
+      if (seen.has(ref))
+        result = Math.max(result, 1 + height(ref, [...stack, name]));
+    }
+    assert(result <= 8, "Agent depth budget exceeded");
+    heights.set(name, result);
+    return result;
   }
-  for (const name of seen) visit(name, []);
+  for (const name of seen) height(name, []);
   const ops: Operation[] = data.metadata?.waymesh?.operations ?? [];
   assert(Array.isArray(ops) && ops.length <= 16, "Invalid operation catalog");
   const intents = new Set<string>();
+  const names = new Set<string>();
   for (const o of ops) {
     assert(
       typeof o.name === "string" &&
@@ -190,12 +220,27 @@ export function validateGraph(data: any, entry: any) {
         o.name &&
         o.intent &&
         !intents.has(o.intent) &&
-        o.endpoint === "/api/actions" &&
+        !names.has(o.name) &&
+        typeof o.endpoint === "string" &&
+        /^\/(?!\/)/.test(o.endpoint) &&
+        safeURL(o.endpoint, "https://actions.invalid").origin ===
+          "https://actions.invalid" &&
         o.inputSchema?.type === "object" &&
         o.outputSchema?.type === "object" &&
         ["read", "irreversible"].includes(o.effect),
       "Invalid or duplicate capability",
     );
+    validateSchema(o.inputSchema, o.name + ".inputSchema");
+    validateSchema(o.outputSchema, o.name + ".outputSchema");
+    assert(
+      graph
+        .getAgentSpec(entry.front_man)
+        .tools.some((ref: string) =>
+          graph.getAgentSpec(ref)?.waymesh_intents?.includes(o.intent),
+        ),
+      "No specialist for " + o.intent,
+    );
+    names.add(o.name);
     intents.add(o.intent);
   }
   return { ops, graph };
@@ -258,6 +303,8 @@ export class Run {
           throw Error("Response too large");
         }
       }
+      if (!res.ok && !res.headers.get("Content-Type")?.includes("json"))
+        throw Error("HTTP " + res.status);
       const data = JSON.parse(raw + decoder.decode());
       assert(res.ok, data?.error || "HTTP " + res.status);
       return {
@@ -305,10 +352,24 @@ export class Run {
       manifest.brand === undefined || typeof manifest.brand === "string",
       "Invalid brand field",
     );
-    const entry = requested
-      ? manifest.networks.find((n: any) => n.name === requested)
-      : manifest.networks[0];
-    assert(entry, "Network not found • " + requested);
+    const direct =
+      !exact &&
+      url.pathname.endsWith(".json") &&
+      !url.pathname.endsWith("/agent-manifest.json");
+    const entry = direct
+      ? manifest.networks.find(
+          (n: any) => safeURL(n.hocon, base).href === url.href,
+        )
+      : requested
+        ? manifest.networks.find((n: any) => n.name === requested)
+        : manifest.networks[0];
+    assert(
+      entry,
+      direct
+        ? "This JSON URL is not a published network in agent-manifest.json"
+        : "Network not found • " + requested,
+    );
+    assert(!exact || requested, "Missing network name");
     const [h, l] = await Promise.all([get(entry.hocon), get("links.json")]);
     assert(
       l.data?.version === 1 &&
@@ -317,6 +378,21 @@ export class Run {
         !Array.isArray(l.data.networks),
       "Invalid links.json",
     );
+    for (const [network, bindings] of Object.entries(l.data.networks)) {
+      assert(
+        typeof bindings === "object" &&
+          bindings !== null &&
+          !Array.isArray(bindings),
+        "Invalid links.json network " + network,
+      );
+      for (const link of Object.values(bindings)) {
+        assert(
+          typeof link === "string" &&
+            safeURL(link, base).pathname.split("/").pop(),
+          "Invalid peer link for " + network,
+        );
+      }
+    }
     const { ops, graph } = validateGraph(h.data, entry);
     assert(
       ops.every(
@@ -377,7 +453,9 @@ export class Run {
     this.log({
       kind: "call",
       title:
-        op.intent === "lodging" ? op.name + " · " + args.offer.code : op.name,
+        op.intent === "lodging" && args?.offer?.code
+          ? op.name + " · " + args.offer.code
+          : op.name,
       detail: dest.host + " · " + response.ms + " ms",
       data: {
         agent: peer.front,

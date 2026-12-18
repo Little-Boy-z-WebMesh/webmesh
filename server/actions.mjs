@@ -1,4 +1,9 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import {
+  approvedFacts,
+  departureDate,
+  receiptSummary,
+} from "../src/binding.js";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { get, put } from "@vercel/blob";
 import { artifacts } from "../scripts/networks.mjs";
 import Ajv from "ajv";
@@ -155,15 +160,10 @@ export function handler(role, sites, key) {
             "Quote changed. Request a fresh plan.",
           );
           requireValue(role === "air" || claim || move, "No changes selected");
-          const summary =
-            role === "air"
-              ? offer.code + " · " + offer.departure + " · $" + offer.fee
-              : [
-                  claim ? "CLM-882 paid +$150" : "",
-                  move ? "Check-in " + slot.checkIn : "",
-                ]
-                  .filter(Boolean)
-                  .join(" · ");
+          const summary = receiptSummary(role, args);
+          const planHash = createHash("sha256")
+            .update(approvedFacts(role, action, args))
+            .digest("hex");
           const receipt = await save(role + "/" + trip + ".json", {
             trip,
             site: role,
@@ -172,8 +172,14 @@ export function handler(role, sites, key) {
             requestId,
             summary,
             recordedAt: new Date().toISOString(),
+            planHash,
+            departureDate: departureDate(certificate),
           });
-          if (receipt.requestId !== requestId || receipt.summary !== summary)
+          if (
+            receipt.requestId !== requestId ||
+            receipt.summary !== summary ||
+            receipt.planHash !== planHash
+          )
             return respond(409, {
               error: "This trip already has a different receipt.",
             });

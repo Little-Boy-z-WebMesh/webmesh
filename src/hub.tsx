@@ -1,8 +1,11 @@
+import { ShareTrace } from "./follow";
+import { approvedFacts, departureDate, receiptSummary } from "./binding.js";
 import { useState, useEffect } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
   Check,
+  Plus,
   ShieldCheck,
   BedDouble,
   Plane,
@@ -19,6 +22,7 @@ import {
   Run,
   now,
   assert,
+  check,
   errorText,
   redact,
   download,
@@ -89,7 +93,8 @@ function intent(s: string) {
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .replaceAll("đ", "d");
-  const code = q.match(/\b([a-z]{2})[- ]?(\d{2,4})\b/);
+  const code =
+    q.match(/\b(vs)[- ]?(\d{2,4})\b/) ?? q.match(/\b([a-z]{2})-?(\d{2,4})\b/);
   const flight = code ? code[1].toUpperCase() + "-" + code[2] : "VS-402";
   const claim =
     /insurance|claim|bao hiem|boi thuong|compensation/.test(q) &&
@@ -105,7 +110,7 @@ function intent(s: string) {
     flight,
     claim,
     hotel,
-    late: /afternoon|chieu|latest|muon nhat/.test(q),
+    late: /afternoon|chieu|latest|muon nhat|16:00/.test(q),
     mid: /midday|noon|trua|11:30/.test(q),
   };
 }
@@ -117,6 +122,31 @@ function argsFor(p: Plan) {
     benefit,
     approved: true,
   };
+}
+async function matchesPlan(
+  receipt: Receipt,
+  plan: Plan,
+  site: Provider,
+  peer: Peer,
+) {
+  const action = peer.ops.find((o) => o.intent === "confirm")?.name;
+  if (
+    !action ||
+    !receipt ||
+    receipt.summary !== receiptSummary(site, argsFor(plan)) ||
+    receipt.departureDate !== departureDate(plan.certificate)
+  )
+    return false;
+  const data = new TextEncoder().encode(
+    approvedFacts(site, action, argsFor(plan)),
+  );
+  const digest = await crypto.subtle.digest("SHA-256", data);
+  return (
+    receipt.planHash ===
+    Array.from(new Uint8Array(digest), (b) =>
+      b.toString(16).padStart(2, "0"),
+    ).join("")
+  );
 }
 function providers(plan: Pick<Plan, "claim" | "hotel">): Provider[] {
   return plan.claim || plan.hotel ? ["air", "stay"] : ["air"];
@@ -158,6 +188,7 @@ function previous(): { plan?: Plan; results: Result } {
 }
 export function Hub() {
   const [saved] = useState(previous);
+  const [runId, setRunId] = useState(0);
   const [phase, setPhase] = useState<Phase>(
     saved.plan
       ? providers(saved.plan).every((k) => saved.results[k])
@@ -187,7 +218,14 @@ export function Hub() {
   const [progress, setProgress] = useState("");
   const [stamp, tick] = useState(Date.now());
   const plan = bundle?.plan;
-  const requested = intent(text);
+  const [overrides, setOverrides] = useState<
+    Partial<Pick<Plan, "claim" | "hotel">>
+  >({});
+  const requested = { ...intent(text), ...overrides };
+  function changeText(value: string) {
+    setOverrides({});
+    setText(value);
+  }
   const busy = ["reading", "writing", "checking"].includes(phase);
   const log: Log = (e) =>
     setItems((prev) => [{ ...e, at: now() }, ...prev].slice(0, 65));
@@ -205,15 +243,16 @@ export function Hub() {
     setBundle(undefined);
     setResults({});
     setError("");
-    setText(initial);
+    changeText(initial);
     setPhase("ready");
     setItems(startEvents());
+    setRunId((n) => n + 1);
   };
   window.waymeshState = () => ({
     demo: true,
     route: "SGN to DAD",
     originalFlight: "VS-402",
-    status: "CANCELLED",
+    status: results.air ? "REBOOKED" : "CANCELLED",
     phase,
     policy:
       "Rebooking, insurance and check-in depend on provider quotes. Use the guided form for a signed quote and review it before confirming.",
@@ -222,7 +261,7 @@ export function Hub() {
   window.waymeshPrepare = (s) => {
     if (phase !== "ready")
       return { ok: false, reason: "Finish or discard the open request." };
-    setText(s);
+    changeText(s);
     document.querySelector("#trip")?.scrollIntoView();
     return { ok: true, requiresVisitorReview: true };
   };
@@ -277,8 +316,8 @@ export function Hub() {
         certificate.trip === trip && certificate.flight === flight,
         "Mismatched certificate",
       );
-      const sorted: Offer[] = flightData.offers.sort((a: Offer, b: Offer) =>
-        a.departure.localeCompare(b.departure),
+      const sorted: Offer[] = [...flightData.offers].sort(
+        (a: Offer, b: Offer) => a.departure.localeCompare(b.departure),
       );
       const offer = late
         ? sorted.at(-1)
@@ -308,6 +347,15 @@ export function Hub() {
         hotel,
         requestId: crypto.randomUUID(),
       }));
+      for (const key of keys) {
+        const op = peers[key]?.ops.find((o) => o.intent === "confirm");
+        assert(
+          op?.effect === "irreversible",
+          "Missing approval-gated operation for " + key,
+        );
+        for (const option of alternatives)
+          check(op.inputSchema, argsFor(option), op.name);
+      }
       const plan = alternatives[0];
       tick(Date.now());
       setBundle({ plan, peers, alternatives });
@@ -365,7 +413,8 @@ export function Hub() {
               receipt?.requestId === plan.requestId &&
                 receipt.site === k &&
                 receipt.status === "CONFIRMED" &&
-                receipt.trip === plan.certificate.trip,
+                receipt.trip === plan.certificate.trip &&
+                (await matchesPlan(receipt, plan, k, peer)),
               "No matching receipt from " + peer.name,
             );
             found[k] = receipt;
@@ -403,6 +452,7 @@ export function Hub() {
       <div className="columns" id="trip">
         <div className="left">
           <Hero
+            departure={results.air?.departureDate}
             rebook={
               results.air && plan
                 ? plan.offer.code + " · " + plan.offer.departure
@@ -423,7 +473,7 @@ export function Hub() {
                   maxLength={500}
                   disabled={busy}
                   value={text}
-                  onChange={(e) => setText(e.target.value)}
+                  onChange={(e) => changeText(e.target.value)}
                   placeholder="What would you like to change?"
                 />
                 <span className="edit">
@@ -431,19 +481,29 @@ export function Hub() {
                 </span>
               </label>
               <div className="chips">
-                {[
-                  [Plane, "Rebook flight", true],
-                  [ShieldCheck, "Claim insurance", requested.claim],
-                  [BedDouble, "Move check-in", requested.hotel],
-                ].map(
-                  ([Symbol, label, on]: any) =>
-                    on && (
-                      <span key={label}>
-                        <Symbol size={16} />
-                        {label}
-                      </span>
-                    ),
-                )}
+                <span>
+                  <Plane size={16} />
+                  Rebook flight
+                </span>
+                {(["claim", "hotel"] as const).map((key) => {
+                  const Icon = key === "claim" ? ShieldCheck : BedDouble;
+                  const enabled = requested[key];
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      disabled={busy}
+                      aria-pressed={enabled}
+                      onClick={() =>
+                        setOverrides((prev) => ({ ...prev, [key]: !enabled }))
+                      }
+                    >
+                      <Icon size={16} />
+                      {key === "claim" ? "Claim insurance" : "Move check-in"}
+                      {enabled ? <Check size={13} /> : <Plus size={13} />}
+                    </button>
+                  );
+                })}
               </div>
               {error && (
                 <p role="alert" className="error">
@@ -522,7 +582,7 @@ export function Hub() {
                       {plan.offer.arrival}
                     </strong>
                   )}
-                  <small>VietSky · Tomorrow</small>
+                  <small>VietSky · {departureDate(plan.certificate)}</small>
                 </div>
                 <b>${plan.offer.fee}</b>
               </div>
@@ -541,7 +601,7 @@ export function Hub() {
                   <BedDouble />
                   <div>
                     <strong>Check-in at {plan.benefit.checkIn}</strong>
-                    <small>SafeTrip · Tomorrow</small>
+                    <small>SafeTrip · {departureDate(plan.certificate)}</small>
                   </div>
                   <b>${plan.benefit.fee}</b>
                 </div>
@@ -554,7 +614,13 @@ export function Hub() {
                     </summary>
                     {providers(plan).map((k) => (
                       <div key={k}>
-                        {sites[k]} ·{" "}
+                        {sites[k]}
+                        {
+                          bundle.peers[k]?.ops.find(
+                            (o) => o.intent === "confirm",
+                          )?.endpoint
+                        }{" "}
+                        ·{" "}
                         {
                           bundle.peers[k]?.ops.find(
                             (o) => o.intent === "confirm",
@@ -640,13 +706,15 @@ export function Hub() {
             busy={busy}
             connected={!!plan}
           />
-          <Trace items={items} />
+          <Trace items={items}>
+            <ShareTrace key={runId} items={items} />
+          </Trace>
         </aside>
       </div>
       {phase === "consent" && (
         <Modal title="Allow provider access?" close={decline}>
           <p>
-            Allow discovery and read-only calls for this request. Only the
+            Allow read-only discovery and quotes for this request. Only the
             flight reference, a random trip ID and relevant quote details are
             shared.
           </p>
@@ -660,7 +728,14 @@ export function Hub() {
                     ? "Check " +
                       requested.flight +
                       " and request a certificate."
-                    : "Verify proof and quote benefits for up to three flights."}
+                    : "Verify proof and quote " +
+                      [
+                        requested.claim ? "insurance" : "",
+                        requested.hotel ? "hotel check-in" : "",
+                      ]
+                        .filter(Boolean)
+                        .join(" and ") +
+                      "."}
                 </small>
               </div>
             </div>

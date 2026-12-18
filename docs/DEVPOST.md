@@ -14,6 +14,8 @@ Waymesh asks a simple question. Could the browser carry the evidence while the t
 
 A traveler flying from Ho Chi Minh City to Da Nang asks for help with VS-402. After permission, Travel Hub discovers two independent provider networks. VietSky returns signed cancellation evidence and three replacement flights. SafeTrip validates the evidence and quotes the insurance benefit and hotel arrival time.
 
+For a flight-only change the traveler can leave SafeTrip out of the request. The two provider sites can also exchange proof manually through a signed JSON file.
+
 The traveler can compare options without booking anything. The morning flight has no change fee and allows a 10 a.m. check-in. The afternoon option costs $20 and moves check-in to 7 p.m. One approval sends the selected changes. Each provider issues an independent receipt that can be checked on its own site.
 
 ## How it works
@@ -28,7 +30,7 @@ Approval and success are different events. A network failure can happen between 
 
 ## Community contribution
 
-The open-source Agentic Web Inspector lets developers inspect JSON network definitions, diagnose malformed references, test browser CORS access and replay an exported trace offline. Its read-only sandbox can pass a signed test certificate between the two demo sites. It complements the challenge checker with an interactive view of the workflow.
+The open-source Agentic Web Inspector lets developers inspect JSON network definitions, diagnose malformed references, test browser CORS access, follow a redacted live trace with consent and replay an export offline. Its read-only sandbox can pass a signed test certificate between the two demo sites. Other publishers can [expose a read operation](INTEROP.md) for a visitor to test with explicit permission. Inspector complements the challenge checker with an interactive view of the workflow.
 
 ## Scope and next steps
 

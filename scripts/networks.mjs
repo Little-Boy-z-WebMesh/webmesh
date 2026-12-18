@@ -26,7 +26,17 @@ const receipt = object({
   summary: str,
   requestId: uuid,
   recordedAt: str,
+  planHash: { type: "string", pattern: "^[a-f0-9]{64}$" },
+  departureDate: { type: "string", format: "date" },
 });
+// Earlier demo receipts remain readable, but cannot satisfy a new Hub confirmation.
+const historicalReceipt = object(
+  Object.fromEntries(
+    Object.entries(receipt.properties).filter(
+      ([key]) => !["planHash", "departureDate"].includes(key),
+    ),
+  ),
+);
 const confirm = object({
   choice,
   benefit,
@@ -56,7 +66,9 @@ const status = operation(
   "lookup_receipt",
   "Check the outcome of a previous request",
   object({ trip: uuid }),
-  object({ receipt: { anyOf: [receipt, { type: "null" }] } }),
+  object({
+    receipt: { anyOf: [receipt, historicalReceipt, { type: "null" }] },
+  }),
 );
 const airline = [
   operation(

@@ -71,7 +71,15 @@ export function Header() {
             Travel hub
           </a>
           {role !== "inspector" && (
-            <a href="#assistant">
+            <a
+              href="#assistant"
+              onClick={(e) => {
+                if (location.hash.startsWith("#trip=")) {
+                  e.preventDefault();
+                  document.getElementById("assistant")?.scrollIntoView();
+                }
+              }}
+            >
               <Sparkles size={17} />
               AI assistant
             </a>
@@ -159,12 +167,14 @@ export function Assistant() {
 export function Hero({
   rebook,
   stayConfirmed,
+  departure,
 }: {
   rebook?: string;
   stayConfirmed?: boolean;
+  departure?: string;
 }) {
   const date = new Date(
-    Date.now() + (rebook ? 86400000 : 0),
+    departure ?? Date.now() + (rebook ? 86400000 : 0),
   ).toLocaleDateString("en-GB", {
     day: "numeric",
     month: "short",
@@ -211,9 +221,11 @@ export function Hero({
 export function Trace({
   items,
   downloadable = true,
+  children,
 }: {
   items: EventRow[];
   downloadable?: boolean;
+  children?: ReactNode;
 }) {
   return (
     <section className="trace">
@@ -221,16 +233,19 @@ export function Trace({
         <h3>
           <Activity size={19} /> Live trace
         </h3>
-        {downloadable && (
-          <button
-            className="bare"
-            disabled={!items.length}
-            onClick={() => download("waymesh-trace", items)}
-            title="Export trace"
-          >
-            <Download size={17} /> Export
-          </button>
-        )}
+        <div className="btnrow">
+          {children}
+          {downloadable && (
+            <button
+              className="bare"
+              disabled={!items.length}
+              onClick={() => download("waymesh-trace", items)}
+              title="Export trace"
+            >
+              <Download size={17} /> Export
+            </button>
+          )}
+        </div>
       </div>
       <div className="events" aria-live="polite">
         {items.map((item, i) => {
@@ -274,10 +289,12 @@ export function MapView({
   trip,
   busy,
   connected,
+  activeHost,
 }: {
   trip?: string;
   busy?: boolean;
   connected?: boolean;
+  activeHost?: string;
 }) {
   const [info, setInfo] = useState(false);
   return (
@@ -308,7 +325,11 @@ export function MapView({
         {(["air", "stay"] as Provider[]).map((k) => (
           <a
             key={k}
-            className={"node " + k}
+            className={
+              "node " +
+              k +
+              (activeHost === new URL(sites[k]).host ? " currentPeer" : "")
+            }
             href={sites[k] + (trip ? "#trip=" + trip : "")}
             target="_blank"
             rel="noreferrer"

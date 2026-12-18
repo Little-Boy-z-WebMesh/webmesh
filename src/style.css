@@ -1,3 +1,122 @@
+.chips button[aria-pressed="false"] {
+  color: #6f7779;
+  border-style: dashed;
+}
+.chips button[aria-pressed="false"] svg {
+  color: inherit;
+}
+.chips button:hover {
+  background: #fff4ec;
+  border-color: #e68b62;
+}
+.chips button[aria-pressed="true"] svg:last-child {
+  color: #168362;
+}
+.published label {
+  display: block;
+  margin: 14px 0 6px;
+  font-size: 13px;
+}
+.published select {
+  width: 100%;
+  background: #fff5e9;
+  border: 1px solid #f1ccad;
+  border-radius: 8px;
+  margin-top: 6px;
+  padding: 8px;
+  font: 13px var(--code);
+}
+.edges {
+  margin: 10px 0;
+  max-height: 144px;
+  overflow: auto;
+  padding-left: 13px;
+  border-left: 1px dotted #d3d6d4;
+}
+.edges .line {
+  font: 12px var(--code);
+  overflow-wrap: anywhere;
+  margin: 5px 0;
+  color: var(--mute);
+}
+.edges button {
+  color: #07694e;
+  text-align: left;
+  padding: 4px 8px;
+  background: #eff7f2;
+  border-radius: 6px;
+}
+.edges button:hover {
+  text-decoration: underline;
+}
+.desk {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.desk input:not([type="file"]),
+.desk select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  margin-top: 6px;
+  background: #fbfbf9;
+}
+.file {
+  position: relative;
+  overflow: hidden;
+}
+.file input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  cursor: pointer;
+}
+.file:focus-within {
+  outline: 3px solid #ff905e;
+}
+.desk .btn {
+  background: #f5f6f5;
+}
+.desk p {
+  font-size: 14px;
+}
+.node.currentPeer {
+  box-shadow: 0 0 0 3px #9ce0cd;
+  border-color: #138661;
+}
+.watched pre {
+  margin-top: 0;
+}
+.trace > .spread {
+  flex-wrap: wrap;
+}
+@media (max-width: 470px) {
+  .trace .bare {
+    font-size: 12px;
+    gap: 3px;
+  }
+  .trace h3 {
+    font-size: 15px;
+    gap: 4px;
+  }
+}
+.request .allowRead {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.request .allowRead input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  margin: 2px 0;
+  accent-color: var(--orange);
+}
 * {
   box-sizing: border-box;
 }
@@ -90,7 +209,7 @@ h3,
 .bare,
 .fine,
 .chips,
-.chips span,
+.chips :is(span, button),
 .flightline,
 .route,
 .planline,
@@ -403,7 +522,7 @@ dialog {
   flex-wrap: wrap;
   margin-top: -3px;
 }
-.chips span {
+.chips :is(span, button) {
   border: 1px solid #e3e5e1;
   border-radius: 30px;
   font-size: 13px;
@@ -412,13 +531,13 @@ dialog {
   font-weight: 560;
   gap: 7px;
 }
-.chips span:first-child svg {
+.chips :is(span, button):first-child svg {
   color: #2672bf;
 }
-.chips span:nth-child(2) svg {
+.chips :is(span, button):nth-child(2) svg {
   color: #0b9076;
 }
-.chips span:nth-child(3) svg {
+.chips :is(span, button):nth-child(3) svg {
   color: #8c61bf;
 }
 .primary {
@@ -925,7 +1044,7 @@ p.error {
   .route {
     gap: 9px;
   }
-  .chips span {
+  .chips :is(span, button) {
     font-size: 12px;
     padding: 6px 8px;
   }
@@ -989,7 +1108,7 @@ p.error {
   .chips {
     gap: 9px;
   }
-  .chips span {
+  .chips :is(span, button) {
     padding: 6px 12px;
     font-size: 13px;
   }
@@ -1109,7 +1228,7 @@ p.error {
   .chips {
     gap: 5px;
   }
-  .chips span {
+  .chips :is(span, button) {
     font-size: 11px;
     padding: 5px 7px;
     gap: 4px;
@@ -1236,7 +1355,7 @@ p.error {
   .chips {
     gap: 4px;
   }
-  .chips span {
+  .chips :is(span, button) {
     font-size: 10.5px;
     padding: 5px 5px;
     gap: 3px;

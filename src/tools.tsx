@@ -1,3 +1,5 @@
+import { ProviderDesk } from "./provider-desk";
+import { useFollow } from "./follow";
 import { useState, useEffect } from "react";
 import {
   ArrowRight,
@@ -10,9 +12,12 @@ import {
   Search,
   ShieldCheck,
   RefreshCw,
+  Network,
+  ChevronDown,
 } from "lucide-react";
 import {
   Run,
+  check,
   sites,
   role,
   brand,
@@ -31,7 +36,19 @@ import { Hero, Heading, Logo, Trace, MapView, Loading } from "./shared";
 
 export function ProviderPage() {
   const air = role === "air";
-  const trip = new URLSearchParams(location.hash.slice(1)).get("trip");
+  const readTrip = () =>
+    new URLSearchParams(location.hash.slice(1)).get("trip");
+  const [trip, setTrip] = useState(readTrip);
+  useEffect(() => {
+    const change = () => {
+      setReceipt(undefined);
+      setTrip(readTrip());
+      setState("Checking receipt…");
+      setItems([]);
+    };
+    window.addEventListener("hashchange", change);
+    return () => window.removeEventListener("hashchange", change);
+  }, []);
   const [receipt, setReceipt] = useState<Receipt>();
   const [state, setState] = useState(
     trip ? "Checking receipt…" : "No linked trip",
@@ -41,34 +58,66 @@ export function ProviderPage() {
   const log: Log = (e) =>
     setItems((prev) => [{ ...e, at: now() }, ...prev].slice(0, 18));
   useEffect(() => {
-    let stop = false;
+    let stop = false,
+      timer: number | undefined;
+    let confirmed = false,
+      reading = false,
+      attempts = 0;
+    const run = new Run([location.origin], (e) => {
+      if (!stop) log(e);
+    });
     async function load() {
       try {
-        const run = new Run([location.origin], log);
         const peer = await run.load(
           location.origin + (air ? "/vietsky" : "/safetrip"),
         );
-        if (!trip) return;
+        if (!trip) {
+          if (!stop) setState("No linked trip");
+          return;
+        }
         const read = async () => {
-          const data = await run.invoke(peer, "receipt", { trip });
-          if (stop) return;
-          if (data.receipt) {
-            setReceipt(data.receipt);
-            setState("Confirmed");
-          } else setState("Awaiting approval");
+          if (stop || reading) return;
+          reading = true;
+          try {
+            const { receipt: record } = await run.invoke(peer, "receipt", {
+              trip,
+            });
+            if (stop) return;
+            if (record) {
+              assert(
+                record.trip === trip &&
+                  record.site === role &&
+                  record.status === "CONFIRMED",
+                "Unexpected provider receipt",
+              );
+              confirmed = true;
+              setReceipt(record);
+              setState("Confirmed");
+              return;
+            }
+            if (++attempts < 12) {
+              setState("Awaiting approval");
+              timer = window.setTimeout(read, 3000);
+            } else setState("No receipt yet. Refresh to check again.");
+          } catch (e) {
+            if (!stop) setState(errorText(e));
+          } finally {
+            reading = false;
+          }
         };
         await read();
       } catch (e) {
-        setState(errorText(e));
+        if (!stop) setState(errorText(e));
       }
     }
     load();
     const focus = () => {
-      if (trip && !receipt) refresh((n) => n + 1);
+      if (trip && !confirmed && !reading && !stop) refresh((n) => n + 1);
     };
     window.addEventListener("focus", focus);
     return () => {
       stop = true;
+      clearTimeout(timer);
       window.removeEventListener("focus", focus);
     };
   }, [trip, reload]);
@@ -104,6 +153,7 @@ export function ProviderPage() {
       <div className="columns">
         <div className="left">
           <Hero
+            departure={air ? receipt?.departureDate : undefined}
             rebook={air ? receipt?.summary.split(" · $")[0] : undefined}
             stayConfirmed={!air && !!receipt}
           />
@@ -125,35 +175,43 @@ export function ProviderPage() {
         </div>
         <aside className="card side">
           <div className="network">
-            <h2>
-              <ShieldCheck size={20} />
-              Booking record
-            </h2>
-            <p>{state}</p>
-            {receipt ? (
-              <>
-                <h3 className="money">{receipt.summary}</h3>
-                <p>{receipt.id}</p>
-                <button
-                  className="btn"
-                  onClick={() => download(receipt.id, receipt)}
-                >
-                  <Download size={16} />
-                  Save receipt
-                </button>
-              </>
+            {!trip ? (
+              <ProviderDesk air={air} log={log} />
             ) : (
-              <p>
-                {trip
-                  ? "Refresh after confirming in the Hub."
-                  : "Open this page from the Hub’s network or receipt link to check a specific trip."}
-              </p>
-            )}
-            {trip && (
-              <button className="bare" onClick={() => refresh((n) => n + 1)}>
-                <RefreshCw size={15} />
-                Refresh record
-              </button>
+              <>
+                <h2>
+                  <ShieldCheck size={20} />
+                  Booking record
+                </h2>
+                <p>{state}</p>
+                {receipt ? (
+                  <>
+                    <h3 className="money">{receipt.summary}</h3>
+                    <p>{receipt.id}</p>
+                    <button
+                      className="btn"
+                      onClick={() => download(receipt.id, receipt)}
+                    >
+                      <Download size={16} />
+                      Save receipt
+                    </button>
+                  </>
+                ) : (
+                  <p>
+                    This tab checks for receipts up to 12 times. You can also
+                    refresh manually.
+                  </p>
+                )}
+                {trip && (
+                  <button
+                    className="bare"
+                    onClick={() => refresh((n) => n + 1)}
+                  >
+                    <RefreshCw size={15} />
+                    Refresh record
+                  </button>
+                )}
+              </>
             )}
             <p>
               <a
@@ -173,12 +231,70 @@ export function ProviderPage() {
   );
 }
 
+function PublishedGraph({ peer }: { peer: Peer }) {
+  const nodes = Array.from(peer.graph.specMap.keys()) as string[];
+  const [current, setCurrent] = useState(peer.front);
+  const node = peer.graph.getAgentSpec(current);
+  const refs: unknown[] = node.tools ?? [];
+  return (
+    <div className="network published">
+      <div className="spread">
+        <h2>
+          <Network size={20} />
+          Published graph
+        </h2>
+        <span className="live">{nodes.length} nodes</span>
+      </div>
+      <label>
+        Inspect agent or tool
+        <select
+          aria-label="Inspect agent or tool"
+          value={current}
+          onChange={(e) => setCurrent(e.target.value)}
+        >
+          {nodes.map((name) => (
+            <option value={name} key={name}>
+              {name}
+              {name === peer.front ? " · Front agent" : ""}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div className="edges">
+        {refs.map((ref, i) => {
+          const id =
+            typeof ref === "string" ? ref : (ref as { url: string }).url;
+          return (
+            <div className="line" key={i}>
+              <ArrowRight size={14} />
+              {nodes.includes(id) ? (
+                <button onClick={() => setCurrent(id)}>{id}</button>
+              ) : (
+                <code>{id}</code>
+              )}
+            </div>
+          );
+        })}
+        {!refs.length && <small>No outgoing calls</small>}
+      </div>
+      <details className="payload">
+        <summary>
+          Definition <ChevronDown size={16} />
+        </summary>
+        <pre>{redact(node)}</pre>
+      </details>
+    </div>
+  );
+}
 function normalized(value: string) {
   const url = safeURL(value.trim());
   const exact = !url.pathname.endsWith("/") && !url.pathname.endsWith(".json");
   return { url: url.href, exact };
 }
 export function Inspector() {
+  const follow = useFollow();
+  const watching = follow.state === "live" || follow.state === "waiting";
+  const active = follow.events[0];
   const [target, setTarget] = useState(sites.air + "/agent-manifest.json");
   const [peer, setPeer] = useState<Peer>();
   const [items, setItems] = useState<EventRow[]>([]);
@@ -188,6 +304,10 @@ export function Inspector() {
   const [error, setError] = useState("");
   const [sample, setSample] = useState<any>();
   const [report, setReport] = useState("");
+  const [siteBase, setSiteBase] = useState("");
+  const [choices, setChoices] = useState<string[]>([]);
+  const trusted = peer && [sites.air, sites.stay].includes(peer.origin);
+  const [confirmedTarget, approveTarget] = useState("");
   const [timeline, setTimeline] = useState<EventRow[]>([]);
   const [frame, setFrame] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -201,6 +321,26 @@ export function Inspector() {
     return () => clearTimeout(job);
   }, [frame, playing, timeline]);
   const event = timeline[frame];
+  const highlight = watching ? active : event;
+  const activeHost =
+    highlight?.kind === "get" || highlight?.kind === "call"
+      ? highlight.detail.split(" · ")[0]
+      : undefined;
+  function reviewLive() {
+    follow.disconnect();
+    if (!follow.events.length) return;
+    setItems(follow.events);
+    setTimeline([...follow.events].reverse());
+    setFrame(0);
+    setPlaying(false);
+    setPeer(undefined);
+    setReport(
+      "Saved " + follow.events.length + " live events · Offline replay",
+    );
+  }
+  useEffect(() => {
+    if (follow.state === "ended" && follow.events.length) reviewLive();
+  }, [follow.state]);
   function stopReplay() {
     setPlaying(false);
     setTimeline([]);
@@ -209,8 +349,9 @@ export function Inspector() {
   const log: Log = (e) =>
     setItems((prev) => [{ ...e, at: now() }, ...prev].slice(0, 65));
   const op = peer?.ops.find((o) => o.intent === selected);
-  function choose(intent: string, data = sample) {
+  function choose(intent: string, data = trusted ? sample : undefined) {
     select(intent);
+    approveTarget("");
     setArgs(
       JSON.stringify(
         intent === "disruption"
@@ -243,15 +384,20 @@ export function Inspector() {
       setBusy(false);
     }
   }
-  function inspect() {
+  function inspect(value = target) {
     setPeer(undefined);
     setReport("");
     stopReplay();
     execute(async () => {
-      const { url, exact } = normalized(target);
+      const { url, exact } = normalized(value);
       const peer = await new Run([new URL(url).origin], log).load(url, exact);
       setPeer(peer);
-      choose(peer.ops[0]?.intent ?? "");
+      setSiteBase(new URL("./", url).href);
+      setChoices(peer.manifest.networks.map((n: { name: string }) => n.name));
+      choose(
+        peer.ops[0]?.intent ?? "",
+        [sites.air, sites.stay].includes(peer.origin) ? sample : null,
+      );
       setReport(
         (peer.origin === location.origin
           ? "Same origin"
@@ -266,15 +412,17 @@ export function Inspector() {
         "Only read operations are allowed",
       );
       assert(
-        [sites.air, sites.stay].includes(peer.origin),
-        "Only demo providers accept sandbox requests",
+        trusted || confirmedTarget === peer.origin,
+        "Approve this read on the destination first",
       );
+      approveTarget("");
       const data = await new Run([peer.origin], log).invoke(
         peer,
         op.intent,
         JSON.parse(args),
       );
-      if (op.intent === "disruption") setSample(data);
+      if (op.intent === "disruption" && peer.origin === sites.air)
+        setSample(data);
       setReport("POST passed · " + op.name + " · See live trace for JSON");
     });
   }
@@ -314,18 +462,54 @@ export function Inspector() {
     <>
       <Heading
         subtitle="Validate public agent networks, inspect their schemas and replay browser requests."
-        reset={() => {
-          stopReplay();
-          setTarget(sites.air);
-          setItems([]);
-          setPeer(undefined);
-          setError("");
-          setSample(undefined);
-          setReport("");
-        }}
+        reset={
+          watching
+            ? undefined
+            : () => {
+                stopReplay();
+                setTarget(sites.air);
+                setItems([]);
+                setPeer(undefined);
+                setError("");
+                setSample(undefined);
+                setReport("");
+              }
+        }
       />
       <div className="columns">
         <div className="left">
+          {watching && (
+            <section className="card request watched">
+              <div className="spread">
+                <h2>
+                  <span className="live">
+                    <i />
+                    Live
+                  </span>{" "}
+                  Travel Hub
+                </h2>
+                <button className="btn" onClick={reviewLive}>
+                  End & replay
+                </button>
+              </div>
+              {active ? (
+                <>
+                  <div className="replay">
+                    <span>Hub</span>
+                    <ArrowRight />
+                    <span>{activeHost || "Traveler"}</span>
+                  </div>
+                  <h3>{active.title.replaceAll("_", " ")}</h3>
+                  <small>
+                    {active.at} · {active.detail}
+                  </small>
+                  <pre>{redact(active.data ?? active.detail)}</pre>
+                </>
+              ) : (
+                <Loading text="Waiting for Travel Hub…" />
+              )}
+            </section>
+          )}
           <section className="card request">
             <h2>
               <FileJson size={21} />
@@ -355,7 +539,7 @@ export function Inspector() {
               }}
             >
               <label>
-                Site, manifest or named network URL
+                Site, manifest, network name or published JSON URL
                 <input
                   type="url"
                   disabled={busy}
@@ -449,11 +633,37 @@ export function Inspector() {
           {peer && (
             <section className="card request">
               <h2>{peer.manifest.brand || peer.name}</h2>
+              {choices.length > 1 && (
+                <label>
+                  Published network
+                  <select
+                    aria-label="Published network"
+                    value={peer.name}
+                    disabled={busy}
+                    onChange={(e) => {
+                      const url = siteBase + encodeURIComponent(e.target.value);
+                      setTarget(url);
+                      inspect(url);
+                    }}
+                  >
+                    {choices.map((c) => (
+                      <option key={c}>{c}</option>
+                    ))}
+                  </select>
+                </label>
+              )}
               <p>
                 {peer.name} → {peer.front} · {peer.graph.specMap.size} nodes
               </p>
               <div className="checks">
-                {["Manifest", "Links", "Network", "GET · CORS"].map((label) => (
+                {[
+                  "Manifest",
+                  "Links",
+                  "Network",
+                  peer.origin === location.origin
+                    ? "GET · Same origin"
+                    : "GET · CORS",
+                ].map((label) => (
                   <span key={label}>
                     <Check size={14} />
                     {label}
@@ -479,10 +689,10 @@ export function Inspector() {
                     ))}
                   </select>
                   <p>{op?.description}</p>
-                  {op?.effect === "read" &&
-                  [sites.air, sites.stay].includes(peer.origin) ? (
+                  {op?.effect === "read" ? (
                     <>
                       {(selected === "coverage" || selected === "lodging") &&
+                        trusted &&
                         !sample && (
                           <p>
                             Run VietSky’s certificate action first, then inspect
@@ -493,21 +703,66 @@ export function Inspector() {
                         className="jsonInput"
                         aria-label="Arguments"
                         value={args}
-                        onChange={(e) => setArgs(e.target.value)}
+                        onChange={(e) => {
+                          setArgs(e.target.value);
+                          approveTarget("");
+                        }}
                       />
                       <small>
                         POST to {peer.origin}
                         {op.endpoint}
                       </small>
-                      <button className="btn" disabled={busy} onClick={sandbox}>
+                      {!trusted && (
+                        <label className="allowRead">
+                          <input
+                            type="checkbox"
+                            checked={confirmedTarget === peer.origin}
+                            onChange={(e) =>
+                              approveTarget(e.target.checked ? peer.origin : "")
+                            }
+                          />
+                          Allow this POST to {peer.origin}. The publisher labels
+                          this action read-only. Review the arguments and use
+                          only synthetic data.
+                        </label>
+                      )}
+                      <button
+                        className="btn"
+                        disabled={
+                          busy || (!trusted && confirmedTarget !== peer.origin)
+                        }
+                        onClick={sandbox}
+                      >
                         <Play size={15} />
                         Run read-only action
                       </button>
                     </>
                   ) : (
-                    <p>
-                      Execution blocked. Only trusted demo reads are enabled.
-                    </p>
+                    <>
+                      <p>
+                        Execution blocked. Check the input schema offline
+                        without submitting a write.
+                      </p>
+                      <textarea
+                        className="jsonInput"
+                        aria-label="Arguments"
+                        value={args}
+                        onChange={(e) => setArgs(e.target.value)}
+                      />
+                      <button
+                        className="btn"
+                        disabled={busy}
+                        onClick={() =>
+                          execute(async () => {
+                            assert(op, "Missing action");
+                            check(op.inputSchema, JSON.parse(args), op.name);
+                            setReport("Input schema passed · No request sent");
+                          })
+                        }
+                      >
+                        Validate arguments offline
+                      </button>
+                    </>
                   )}
                 </>
               )}
@@ -515,21 +770,35 @@ export function Inspector() {
           )}
         </div>
         <aside className="card side sticky">
-          <MapView busy={busy} connected={!!peer} />
-          <div className="import">
-            <label className="btn">
-              <Upload size={15} />
-              Import Hub trace
-              <input
-                type="file"
-                hidden
-                accept=".json"
-                onChange={(e) => replay(e.target.files?.[0])}
-              />
-            </label>
-          </div>
-          <Trace items={items} />
-          {!items.length && (
+          {peer && !watching ? (
+            <PublishedGraph key={peer.origin + peer.name} peer={peer} />
+          ) : (
+            <MapView
+              busy={busy}
+              connected={!!peer || !!highlight}
+              activeHost={activeHost}
+            />
+          )}
+          {!watching && (
+            <div className="import">
+              <label className="btn file">
+                <Upload size={15} />
+                Import Hub trace
+                <input
+                  type="file"
+                  aria-label="Import Hub trace"
+                  accept=".json"
+                  onChange={(e) => {
+                    replay(e.target.files?.[0]);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+            </div>
+          )}
+          {watching && <Trace items={follow.events} />}
+          {(!watching || !!items.length) && <Trace items={items} />}
+          {!watching && !items.length && (
             <p className="empty">
               Inspect a site or import a trace to see requests here.
             </p>

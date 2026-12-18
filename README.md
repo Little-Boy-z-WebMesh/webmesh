@@ -9,12 +9,16 @@ A cancellation at 11 p.m. leaves a traveler with three jobs. Find a flight, prov
 ## Try it in one minute
 
 1. Open **Travel Hub**. The guided demo works without an account, API key or extension. Keep the sample request or try “Chuyến VS-402 bị hủy. Đổi chuyến sáng mai, yêu cầu bảo hiểm và dời khách sạn.”
-2. Choose **Find recovery plan**. Review the destinations, then allow read access. Denying access leaves both providers untouched.
+2. Leave **Claim insurance** and **Move check-in** selected for the full demo. Turn both off to contact only VietSky. Choose **Find recovery plan**. Review the destinations, then allow read access. Denying access leaves both providers untouched.
 3. Expand **Verify insurance claim** in Live trace to see the certificate handoff. Signatures are hidden. Compare the 07:00 and 16:00 options in the departure selector. The fee and check-in change together.
 4. Choose **VS-104**. Review the $0 change fee, $150 simulated benefit and 10:00 check-in. Decline or choose **Approve all changes**. Open each receipt to verify it on the provider's own site.
-5. Export the trace, open **Inspector**, import the JSON and press **Play trace**. Replay makes no network requests. **Reset demo** starts another trip without deleting issued receipts.
+5. In Live trace choose **Watch live**, then **Open live Inspector** to share events with a second window. Use **Stop sharing** to disconnect. To replay later, export the trace, open **Inspector**, import the JSON and press **Play trace**. Replay makes no network requests. **Reset demo** starts another trip without deleting issued receipts.
 
 All travel data, tickets, claims and money are fictional. Only use demo data. Times are local to Vietnam. The guided parser understands a limited set of English and Vietnamese flight, time, hotel and insurance phrases. Try VS-104 for an on-time flight or VS-999 for an unavailable reservation.
+
+To see the providers work independently, open VietSky, select **Check flight** and **Save signed proof**. Within 15 minutes, open SafeTrip, select **Load VietSky JSON**, choose that file and press **Verify & quote**. The file contains a signature, so keep it private. A linked provider tab opened from the Hub also checks for a new receipt periodically and when you return to it.
+
+![Inspector following the recovery trace](docs/screens/live-trace.png)
 
 ## Four independent deployments
 
@@ -65,7 +69,7 @@ The [Open Agentic Web profile](https://github.com/cognizant-ai-labs/agentic-web/
 
 ### Trust and failure boundaries
 
-The guided runtime omits credentials, rejects redirects, allows only explicitly approved origins and forwards no private context. It limits calls to 24 per phase, concurrency to 6, graph depth to 8 and time to 45 seconds per phase. Approval is bound to the selected arguments and a request ID. No write is automatically retried. Partial outcomes remain visible and **Check status only** reads receipts. Each provider stores a single immutable receipt per demo trip. This is not a distributed atomic transaction.
+The guided runtime omits credentials, rejects redirects, allows only explicitly approved origins and forwards no private context. It limits calls to 24 per phase, concurrency to 6, graph depth to 8 and time to 45 seconds per phase. Approval is bound to the selected arguments and a request ID. The Hub compares the receipt with the selected terms and a SHA-256 digest of the approved facts. No write is automatically retried. Partial outcomes remain visible and **Check status only** reads receipts. Each provider stores a single immutable receipt per demo trip. This is not a distributed atomic transaction.
 
 The simulation uses browser consent and CORS. Production use would also need authenticated travelers, verifiable authorization, issuer-specific keys, retention policies and real supplier integrations. The trip identifier in a receipt link allows read access to the fictional record. Keep links and trace exports private if adapting this project. Session storage preserves approved state across refreshes in the same tab.
 
@@ -73,7 +77,7 @@ The simulation uses browser consent and CORS. Production use would also need aut
 
 Enter a site root, a manifest URL or an exact network URL such as `https://waymesh-air.vercel.app/vietsky`. The checker reads JSON from the same origin as the target, validates the manifest, links and graph, and reports missing nodes, duplicate agents and cycles. A root selects the first published network. For a site under a folder, include the trailing slash. Browser fetch failures may represent CORS, redirects or connectivity issues.
 
-For the interactive sandbox, inspect VietSky and run the disruption lookup. Inspect SafeTrip in the same tab. The form reuses the signed evidence for the claim or hotel read. The browser performs the JSON POST preflight. Arbitrary third-party sites are inspection-only. Raw HOCON, executable tools, cross-origin graph files, writes and arbitrary action endpoints are outside this Inspector's scope. Use the official checker for Stage 1.
+For the interactive sandbox, inspect VietSky and run the disruption lookup. Inspect SafeTrip in the same tab. The form reuses the signed evidence for the claim or hotel read. The browser performs the JSON POST preflight. Third-party networks following the [action extension](docs/INTEROP.md) can be tested with a separate opt-in for each declared read. Inspector never auto-fills a third-party request with a demo proof. Only use trusted services with synthetic data. Writes are restricted to offline argument validation. Inspector accepts resolved JSON, same-origin graph files and same-origin action paths. It does not load executable extensions. Use the official checker for Stage 1.
 
 ## Run locally
 
