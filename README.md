@@ -4,13 +4,21 @@ A cancellation at 11 p.m. leaves a traveler with three jobs. Find a flight, prov
 
 [Try Travel Hub](https://waymesh-hub.vercel.app/) · [Inspect a network](https://waymesh-inspector.vercel.app/) · [Submission and demo guide](docs/DEVPOST.md) · [Otari setup and live test](docs/OTARI.md) · [Testing](docs/TESTING.md) · [Challenge review](docs/REVIEW.md)
 
-![Waymesh Travel Hub with the cancelled SGN to DAD itinerary and the three-agent network](docs/screens/hub.png)
+![Waymesh Travel Hub with the on-time SGN to DAD itinerary and the three-agent network](docs/screens/hub.png)
 
-## Try it in one minute
+## Watch three agents recover a trip
 
-1. Open **Travel Hub**. The guided demo works without an account, API key or extension. Keep the sample request or try “Chuyến VS-402 bị hủy. Đổi chuyến sáng mai, yêu cầu bảo hiểm và dời khách sạn.”
+Choose **Play demo**, review the two destinations and select **Allow & play**. The itinerary starts on time. After three seconds the Hub simulates a cancellation. Watch the highlighted agents discover partner services, retrieve proof and negotiate three check-in times. Playback stops before committing anything. The alert is local and the subsequent network calls use the actual demo services. Guided playback uses rules and requires no LLM.
+
+Open VietSky and SafeTrip under **Agent activity** to see the published front agents, delegated specialists and completed action counts. The network links open the independent sites. **Live trace** shows the underlying exchanges. Use **Stop demo** during the introduction to cancel automatic reads, or **Skip animation** during discovery to remove the presentation pauses.
+
+![The browser passes signed evidence from VietSky to SafeTrip](docs/screens/agents.png)
+
+## Customize the recovery request
+
+1. Open **Travel Hub**. The guided demo works without an account, API key or extension. Choose **Simulate cancellation** to trigger the alert manually. Keep the sample request or try “Chuyến VS-402 bị hủy. Đổi chuyến sáng mai, yêu cầu bảo hiểm và dời khách sạn.”
 2. Leave **Claim insurance** and **Move check-in** selected for the full demo. Turn both off to contact only VietSky. Choose **Find recovery plan**. Review the destinations, then allow read access. Denying access leaves both providers untouched.
-3. Expand **Verify insurance claim** in Live trace to see the certificate handoff. Signatures are hidden. Compare the 07:00 and 16:00 options in the departure selector. The fee and check-in change together.
+3. Expand **Verify insurance claim** in Live trace to see the certificate handoff. Signatures are hidden. Choose the 07:00 and 16:00 departure cards in turn. The fee and check-in change together.
 4. Choose **VS-104**. Review the $0 change fee, $150 simulated benefit and 10:00 check-in. Decline or choose **Approve all changes**. Open each receipt to verify it on the provider's own site.
 5. In Live trace choose **Watch live**, then **Open live Inspector** to share events with a second window. Use **Stop sharing** to disconnect. To replay later, export the trace, open **Inspector**, import the JSON and press **Play trace**. Replay makes no network requests. **Reset demo** starts another trip without deleting issued receipts.
 

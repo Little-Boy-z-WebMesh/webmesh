@@ -59,6 +59,7 @@ test("flight-only consent does not contact SafeTrip, even at commit", async ({
     if (new URL(r.url()).origin === stay) contacts.push(r.url());
   });
   await page.goto("/");
+  await page.getByRole("button", { name: "Simulate cancellation" }).click();
   await page.getByRole("button", { name: "Claim insurance" }).click();
   await page.getByRole("button", { name: "Move check-in" }).click();
   await page.getByRole("button", { name: "Find recovery plan" }).click();
@@ -102,6 +103,7 @@ test("discovery follows an advertised action name, and a missing approval schema
     await route.fulfill({ response, json });
   });
   await page.goto("/");
+  await page.getByRole("button", { name: "Simulate cancellation" }).click();
   await page.getByRole("button", { name: "Find recovery plan" }).click();
   await page.getByText("Allow this request").click();
   await expect(page.getByRole("alert")).toContainText("unavailable_quote");

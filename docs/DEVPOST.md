@@ -12,13 +12,15 @@ The paperwork matters too. [Allianz’s guide to flight delays](https://www.alli
 
 ## What it does
 
-Open [Personal Travel Hub](https://waymesh-hub.vercel.app/) in Chrome. The guided experience is free and requires no account or model key. Select **Find recovery plan** and inspect which sites need access. Choose **Allow this request**.
+Open [Personal Travel Hub](https://waymesh-hub.vercel.app/) in Chrome. The guided experience is free and requires no account or model key. Your flight is on time, your room is reserved and your insurance is active. Select **Play demo**, inspect which sites need access and choose **Allow & play**. Three seconds later the flight is cancelled. Follow the highlighted agents as the browser requests quotes. The cancellation alert is simulated locally. The provider exchanges run across live sites.
 
 VietSky confirms the cancellation of VS-402 and signs CERT-9921. SafeTrip verifies the proof, quotes a simulated $150 insurance benefit and calculates hotel check-in for each departure.
 
-Open **Compare 3 departures** and set **Check in by** to 15:00. The browser recommends VS-218, the latest flight that fits. It leaves at 11:30 and permits check-in at 14:30. VS-316 would cost $20 and move check-in to 19:00. Set a 09:50 deadline and the browser blocks approval because no offer fits.
+Open each provider in **Agent activity** to see its specialist and which capabilities it used. All three options are visible. Open **Compare 3 departures** and set **Check in by** to 15:00. The browser recommends VS-218, the latest flight that fits. It leaves at 11:30 and permits check-in at 14:30. VS-316 would cost $20 and move check-in to 19:00. Set a 09:50 deadline and the browser blocks approval because no offer fits.
 
 Select **Clear limits**, then choose VS-104 to leave at 07:00 and check in at 10:00 with no change fees. Review the destinations and arguments. **Approve all changes** sends the reviewed actions. Open the two receipts on their issuing sites. Alternatively, decline and neither provider gets a booking request.
+
+For manual control, choose **Simulate cancellation** on the starting itinerary. Edit the request, choose **Find recovery plan**, then **Allow this request**. Try a flight-only recovery and watch SafeTrip stay idle.
 
 ## How we built it
 

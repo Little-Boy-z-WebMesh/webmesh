@@ -21,6 +21,7 @@ import {
   Terminal,
   Loader,
   RotateCcw,
+  Play,
   Network,
 } from "lucide-react";
 import {
@@ -150,10 +151,12 @@ export function Assistant() {
   );
 }
 export function Hero({
+  scheduled,
   rebook,
   stayConfirmed,
   departure,
 }: {
+  scheduled?: boolean;
   rebook?: string;
   stayConfirmed?: boolean;
   departure?: string;
@@ -168,17 +171,23 @@ export function Hero({
   });
   return (
     <section className="ticket">
-      <div className={"tag " + (rebook || stayConfirmed ? "good" : "bad")}>
-        {rebook || stayConfirmed ? (
+      <div
+        className={
+          "tag " + (scheduled || rebook || stayConfirmed ? "good" : "bad")
+        }
+      >
+        {scheduled || rebook || stayConfirmed ? (
           <Check size={14} />
         ) : (
           <TriangleAlert size={14} />
         )}{" "}
-        {stayConfirmed
-          ? "Benefits confirmed"
-          : rebook
-            ? "Rebooked"
-            : "Flight cancelled"}
+        {scheduled
+          ? "On schedule"
+          : stayConfirmed
+            ? "Benefits confirmed"
+            : rebook
+              ? "Rebooked"
+              : "Flight cancelled"}
       </div>
       <div className="route">
         <div>
@@ -274,12 +283,46 @@ export function MapView({
   trip,
   busy,
   connected,
+  mode,
+  active,
+  includeStay,
 }: {
+  mode: string;
+  active?: string;
+  includeStay: boolean;
   trip?: string;
   busy?: boolean;
   connected?: boolean;
 }) {
   const [info, setInfo] = useState(false);
+  const working = (k: Provider) =>
+    (k === "air" || includeStay) &&
+    (active === "commit" ||
+      active === "discovery" ||
+      active === (k === "air" ? "flight" : "benefits"));
+  const state = (k: Provider) =>
+    k === "stay" && !includeStay
+      ? "Not requested"
+      : working(k)
+        ? active === "discovery"
+          ? "Discovering"
+          : active === "commit"
+            ? "Processing"
+            : k === "air"
+              ? "Checking flight"
+              : "Verifying proof"
+        : k === "air" && active === "benefits"
+          ? "Proof issued"
+          : connected
+            ? mode === "Confirmed"
+              ? "Confirmed"
+              : mode === "Paused"
+                ? "See receipts"
+                : "Quote ready"
+            : k === "air"
+              ? "Airline agent"
+              : "Cover & stay";
+
   return (
     <div className="network">
       <div className="spread">
@@ -289,12 +332,28 @@ export function MapView({
         </h2>
         <span className={"live " + (busy ? "working" : "")}>
           <i />
-          {busy ? "Running" : "Live"}
+          {busy ? "Running" : mode}
         </span>
       </div>
-      <div className={"diagram " + (connected ? "linked" : "")}>
+      <div className={"diagram " + (busy ? "working" : "")}>
         <svg className="wires" viewBox="0 0 400 170" preserveAspectRatio="none">
-          <path d="M200 49 V74 Q200 88 186 88 H105 Q91 88 91 102 V125 M200 74 Q200 88 214 88 H295 Q309 88 309 102 V125" />
+          {(["air", "stay"] as const).map((k) => (
+            <path
+              key={k}
+              className={
+                working(k)
+                  ? "transmitting"
+                  : connected && (k === "air" || includeStay)
+                    ? "answered"
+                    : ""
+              }
+              d={
+                k === "air"
+                  ? "M200 49 V74 Q200 88 186 88 H105 Q91 88 91 102 V125"
+                  : "M200 49 V74 Q200 88 214 88 H295 Q309 88 309 102 V125"
+              }
+            />
+          ))}
           <circle cx="200" cy="77" r="4" />
           <circle cx="91" cy="107" r="4" />
           <circle cx="309" cy="107" r="4" />
@@ -302,13 +361,13 @@ export function MapView({
         <button className="node center" onClick={() => setInfo(true)}>
           <Logo />
           <span>
-            Travel Hub<small>Orchestrator</small>
+            Travel Hub<small>{busy ? "Coordinating" : "Orchestrator"}</small>
           </span>
         </button>
         {(["air", "stay"] as Provider[]).map((k) => (
           <a
             key={k}
-            className={"node " + k}
+            className={"node " + k + (working(k) ? " active" : "")}
             href={sites[k] + (trip ? "#trip=" + trip : "")}
             target="_blank"
             rel="noreferrer"
@@ -316,7 +375,7 @@ export function MapView({
             <Logo site={k} />
             <span>
               {k === "air" ? "VietSky" : "SafeTrip"}
-              <small>{k === "air" ? "Airline" : "Insurance & stay"}</small>
+              <small>{state(k)}</small>
             </span>
             <ArrowUpRight size={13} />
           </a>
@@ -391,7 +450,9 @@ export function Heading({
   title = brand,
   subtitle,
   reset,
+  play,
 }: {
+  play?: () => void;
   title?: string;
   subtitle: string;
   reset?: () => void;
@@ -402,6 +463,11 @@ export function Heading({
         <h1>{title}</h1>
         <p>{subtitle}</p>
       </div>
+      {play && (
+        <button className="btn play" onClick={play}>
+          <Play size={14} fill="currentColor" /> Play demo
+        </button>
+      )}
       {reset && (
         <button className="btn" onClick={reset}>
           <RotateCcw size={15} />

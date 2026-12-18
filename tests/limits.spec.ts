@@ -4,6 +4,7 @@ const stay = process.env.LIVE
   : "http://localhost:4312";
 async function begin(page: Page) {
   await page.goto("/");
+  await page.getByRole("button", { name: "Simulate cancellation" }).click();
   await page.getByRole("button", { name: "Find recovery plan" }).click();
   await page.getByText("Allow this request").click();
 }

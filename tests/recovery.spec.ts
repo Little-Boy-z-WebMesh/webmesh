@@ -23,6 +23,7 @@ test("permission denied and plan declined never write", async ({ page }) => {
     if (req.method() === "POST") actions.push(req.postDataJSON().action);
   });
   await page.goto("/");
+  await page.getByRole("button", { name: "Simulate cancellation" }).click();
   await page.getByText("Find recovery plan").click();
   await page.getByText("Deny", { exact: true }).click();
   await expect(
@@ -43,6 +44,7 @@ test("signed recovery, flexible quotes, independent receipts and reload", async 
   const exceptions: string[] = [];
   page.on("pageerror", (e) => exceptions.push(e.message));
   await page.goto("/");
+  await page.getByRole("button", { name: "Simulate cancellation" }).click();
   await expect(page.locator("#ns-input")).toBeAttached();
   await start(page);
   await expect(page.locator(".plan")).toContainText("CERT-9921");
@@ -84,6 +86,7 @@ test("uncertain response recovered without a second write", async ({
     await route.abort();
   });
   await page.goto("/");
+  await page.getByRole("button", { name: "Simulate cancellation" }).click();
   await start(page);
   await approve(page);
   await page.getByText("Check status only").click();
@@ -92,6 +95,7 @@ test("uncertain response recovered without a second write", async ({
 });
 test("Vietnamese request and on-time travel", async ({ page }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "Simulate cancellation" }).click();
   await page
     .getByLabel("Recovery request")
     .fill("Đổi chuyến VS-402 sang buổi chiều, dời khách sạn, không bảo hiểm");
@@ -125,6 +129,7 @@ test("invalid graph, cycle and unknown exact name stop before any call", async (
     if (r.method() === "POST") calls++;
   });
   await page.goto("/");
+  await page.getByRole("button", { name: "Simulate cancellation" }).click();
   for (const [flag, reason] of [
     ["duplicate", "Duplicate agent"],
     ["cycle", "cycle"],
@@ -254,6 +259,7 @@ test("a second confirmation returns the original receipt, and conflicting reques
 test("compact viewport fits the page", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/");
+  await page.getByRole("button", { name: "Simulate cancellation" }).click();
   for (const action of [async () => {}, async () => start(page)]) {
     await action();
     await expect(page.locator(".ticket")).toBeVisible();

@@ -1392,7 +1392,7 @@ p.error {
   font-weight: 500;
   font-size: 13px;
 }
-.compare[open] summary svg:last-child {
+.compare details[open] summary svg:last-child {
   transform: rotate(180deg);
 }
 .preferences {

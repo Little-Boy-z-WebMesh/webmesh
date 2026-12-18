@@ -1,7 +1,14 @@
+import {
+  AgentActivity,
+  Disruption,
+  Itinerary,
+  ReadSteps,
+  type Work,
+} from "./journey";
 import { Compare, noLimits, conflict, fees } from "./options";
 import { ShareTrace } from "./follow";
 import { approvedFacts, departureDate, receiptSummary } from "./binding.js";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -45,7 +52,11 @@ export type Plan = {
   hotel: boolean;
   benefit: { claimId: string; payout: number; checkIn: string; fee: number };
 };
-type Phase =
+export type Phase =
+  | "scheduled"
+  | "preview"
+  | "playing"
+  | "alert"
   | "ready"
   | "consent"
   | "reading"
@@ -64,7 +75,7 @@ const initial =
   "My flight VS-402 was cancelled. Rebook me on the earliest flight tomorrow, claim my insurance and move my hotel check-in.";
 const startEvents = (): EventRow[] => [
   {
-    title: "Waiting for request",
+    title: "Trip on schedule",
     detail: "No changes made",
     kind: "wait",
     at: now(),
@@ -228,8 +239,34 @@ export function Hub() {
       ? providers(saved.plan).every((k) => saved.results[k])
         ? "complete"
         : "partial"
-      : "ready",
+      : new URLSearchParams(location.search).get("scenario") === "cancelled"
+        ? "ready"
+        : "scheduled",
   );
+  const scheduled = ["scheduled", "preview", "playing"].includes(phase);
+  const [work, setWork] = useState<Work>();
+  const fast = useRef(false);
+  const focusTrip = () =>
+    requestAnimationFrame(() => {
+      const target = document.querySelector<HTMLElement>(
+        ".left > .request, .left > .plan, .left > .itinerary",
+      );
+      if (!target) return;
+      target.focus({ preventScroll: true });
+      const box = target.getBoundingClientRect();
+      if (box.top < 0 || box.bottom > innerHeight - 10) {
+        const anchor = matchMedia("(max-width:920px)").matches
+          ? target
+          : document.querySelector("#trip");
+        anchor?.scrollIntoView({ block: "start" });
+      }
+    });
+  function markScenario(cancelled: boolean) {
+    const url = new URL(location.href);
+    if (cancelled) url.searchParams.set("scenario", "cancelled");
+    else url.searchParams.delete("scenario");
+    history.replaceState(history.state, "", url);
+  }
   const [text, setText] = useState(initial);
   const [bundle, setBundle] = useState<Bundle | undefined>(
     saved.plan ? { plan: saved.plan, peers: {} } : undefined,
@@ -247,7 +284,17 @@ export function Hub() {
             data: saved,
           },
         ]
-      : startEvents(),
+      : scheduled
+        ? startEvents()
+        : [
+            {
+              title: "Waiting for request",
+              detail: "Demo cancellation · VS-402",
+              kind: "wait",
+              at: now(),
+            },
+            ...startEvents(),
+          ],
   );
   const [fallback, offerFlightOnly] = useState(false);
   const [progress, setProgress] = useState("");
@@ -295,18 +342,56 @@ export function Hub() {
     setResults({});
     setError("");
     changeText(initial);
-    setPhase("ready");
+    markScenario(false);
+    setPhase("scheduled");
+    setWork(undefined);
     setItems(startEvents());
     setRunId((n) => n + 1);
   };
+  function disrupt(automatic = false) {
+    if (!scheduled) return;
+    markScenario(true);
+    setPhase(automatic ? "alert" : "ready");
+    log({
+      title: "VS-402 cancelled",
+      detail: "Simulated flight alert · local event",
+      kind: "local",
+      data: {
+        flight: "VS-402",
+        from: "ON_TIME",
+        to: "CANCELLED",
+        source: "demo",
+      },
+    });
+    if (!automatic)
+      log({
+        title: "Waiting for request",
+        detail: "Travel Hub drafted a recovery request",
+        kind: "wait",
+      });
+    focusTrip();
+  }
+  // No partner request until the visitor agrees. Stopping playback cancels the pending step.
+  useEffect(() => {
+    if (phase !== "playing" && phase !== "alert") return;
+    const timer = setTimeout(
+      () => {
+        if (phase === "playing") disrupt(true);
+        else void prepare();
+      },
+      phase === "playing" ? 3000 : 2400,
+    );
+    return () => clearTimeout(timer);
+  }, [phase]);
   window.waymeshState = () => ({
     demo: true,
     route: "SGN to DAD",
     originalFlight: "VS-402",
-    status: results.air ? "REBOOKED" : "CANCELLED",
+    status: scheduled ? "ON_TIME" : results.air ? "REBOOKED" : "CANCELLED",
     phase,
-    policy:
-      "Rebooking, insurance and check-in depend on provider quotes. Use the guided form for a signed quote and review it before confirming.",
+    policy: scheduled
+      ? "The trip is on time. Ask the traveler to click Simulate cancellation before preparing recovery."
+      : "Rebooking, insurance and check-in depend on provider quotes. Use the guided form for a signed quote and review it before confirming.",
     receipts: Object.values(results).map((r) => r.summary),
     ...(phase === "review" && bundle?.alternatives
       ? {
@@ -321,6 +406,11 @@ export function Hub() {
       : {}),
   });
   window.waymeshPrepare = (s) => {
+    if (scheduled)
+      return {
+        ok: false,
+        reason: "Choose Simulate cancellation on the itinerary first.",
+      };
     if (phase !== "ready")
       return { ok: false, reason: "Finish or discard the open request." };
     changeText(s);
@@ -335,6 +425,7 @@ export function Hub() {
     });
     setError("");
     setBundle(undefined);
+    setWork(undefined);
     setPhase("ready");
   }
   async function prepare() {
@@ -353,6 +444,14 @@ export function Hub() {
     offerFlightOnly(false);
     changeLimits(noLimits);
     setPhase("reading");
+    setWork({ step: "discovery" });
+    fast.current = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // Give viewers time to follow each step. No response is shown before it arrives.
+    const present = async (start: number) => {
+      while (!fast.current && performance.now() - start < 1050)
+        await new Promise((resolve) => setTimeout(resolve, 75));
+    };
+    focusTrip();
     const keys = providers(requested),
       run = runFor(keys);
     const { flight, hotel, claim, mid, late } = requested;
@@ -365,7 +464,11 @@ export function Hub() {
     });
     try {
       setProgress("Loading agent networks…");
+      const discoveryStart = performance.now();
       const peers = await discover(run, keys);
+      await present(discoveryStart);
+      setWork({ step: "flight", peers });
+      const flightStart = performance.now();
       setProgress("Checking VietSky departures…");
       const flightData = await run.invoke(peers.air!, "disruption", {
         flight,
@@ -389,8 +492,20 @@ export function Hub() {
           ? sorted.find((o) => o.departure >= "11:00")
           : sorted[0];
       assert(offer, "No matching replacement available");
-      setProgress("Verifying your benefits…");
+      await present(flightStart);
+      const benefitStart = performance.now();
+      setProgress(
+        keys.includes("stay")
+          ? "Verifying your benefits…"
+          : "Comparing flights…",
+      );
       const choices = [offer, ...sorted.filter((o) => o !== offer)].slice(0, 3);
+      const evidence = {
+        peers,
+        proof: certificate.cancellation_token,
+        count: choices.length,
+      };
+      setWork({ step: "benefits", ...evidence });
       const [payout, slots] = await Promise.all([
         claim
           ? run.invoke(peers.stay!, "coverage", { certificate })
@@ -420,10 +535,13 @@ export function Hub() {
         for (const option of alternatives)
           check(op.inputSchema, argsFor(option, key), op.name);
       }
+      if (keys.includes("stay")) await present(benefitStart);
+      setWork({ step: "ready", ...evidence });
       const plan = alternatives[0];
       tick(Date.now());
       setBundle({ plan, peers, alternatives });
       setPhase("review");
+      focusTrip();
       log({
         title: "Approval required",
         kind: "wait",
@@ -431,6 +549,7 @@ export function Hub() {
         data: plan,
       });
     } catch (e) {
+      setWork(undefined);
       offerFlightOnly(
         keys.includes("stay") &&
           (errorText(e).includes(new URL(sites.stay).host) ||
@@ -533,13 +652,27 @@ export function Hub() {
   return (
     <>
       <Heading
-        title="Trip recovery"
-        subtitle="Coordinate flight changes, insurance and hotel stays with one request."
-        reset={busy ? undefined : reset}
+        title={
+          scheduled
+            ? "Your trip to Da Nang"
+            : phase === "complete"
+              ? "You’re back on track"
+              : "Trip recovery"
+        }
+        subtitle={
+          scheduled
+            ? "Everything is on schedule for your flight tonight."
+            : phase === "complete"
+              ? "Your updated itinerary and provider receipts are ready."
+              : "Travel Hub coordinates your flight, insurance and hotel across independent sites."
+        }
+        play={phase === "scheduled" ? () => setPhase("preview") : undefined}
+        reset={busy || scheduled || phase === "alert" ? undefined : reset}
       />
-      <div className="columns" id="trip">
+      <div className={"columns journey " + phase} id="trip">
         <div className="left">
           <Hero
+            scheduled={scheduled}
             departure={results.air?.departureDate}
             rebook={
               results.air && plan
@@ -547,97 +680,131 @@ export function Hub() {
                 : undefined
             }
           />
-          {!plan ? (
-            <section className="card request">
-              <h2>
-                <span className="spark">
-                  <Sparkles size={21} />
-                </span>
-                Recovery request
-              </h2>
-              <label className="composer">
-                <textarea
-                  aria-label="Recovery request"
-                  maxLength={500}
-                  disabled={busy}
-                  value={text}
-                  onChange={(e) => changeText(e.target.value)}
-                  placeholder="What would you like to change?"
+          {scheduled ? (
+            <Itinerary
+              playing={phase === "playing"}
+              cancel={() =>
+                phase === "playing" ? setPhase("scheduled") : disrupt()
+              }
+            />
+          ) : !plan ? (
+            <section tabIndex={-1} className="card request">
+              {!busy && !error && <Disruption automatic={phase === "alert"} />}
+              {phase === "alert" && (
+                <div className="trigger playing">
+                  <strong>Read access granted</strong>
+                  <button className="btn" onClick={() => setPhase("ready")}>
+                    Stop demo
+                  </button>
+                </div>
+              )}
+              {phase === "reading" && work && (
+                <ReadSteps
+                  work={work}
+                  includeStay={requested.claim || requested.hotel}
+                  skip={() => (fast.current = true)}
                 />
-                <span className="edit">
-                  <PenLine size={15} />
-                </span>
-              </label>
-              <div className="chips">
-                <span>
-                  <Plane size={16} />
-                  Rebook flight
-                </span>
-                {(["claim", "hotel"] as const).map((key) => {
-                  const Icon = key === "claim" ? ShieldCheck : BedDouble;
-                  const enabled = requested[key];
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      disabled={busy}
-                      aria-pressed={enabled}
-                      onClick={() =>
-                        setOverrides((prev) => ({ ...prev, [key]: !enabled }))
-                      }
-                    >
-                      <Icon size={16} />
-                      {key === "claim" ? "Claim insurance" : "Move check-in"}
-                      {enabled ? <Check size={13} /> : <Plus size={13} />}
-                    </button>
-                  );
-                })}
-              </div>
-              {error && (
-                <p role="alert" className="error">
-                  {error}
-                </p>
               )}
-              {fallback && (
-                <button
-                  className="btn"
-                  onClick={() => {
-                    changeText(
-                      "Rebook " +
-                        requested.flight +
-                        (requested.late
-                          ? " in the afternoon"
-                          : requested.mid
-                            ? " at noon"
-                            : " on the earliest flight"),
-                    );
-                    setError("");
-                    setPhase("consent");
-                  }}
-                >
-                  Try flight only
-                </button>
+              {phase !== "alert" && (
+                <>
+                  <div hidden={busy} className="request-editor">
+                    <h2>
+                      <span className="spark">
+                        <Sparkles size={21} />
+                      </span>
+                      Recovery request
+                    </h2>
+                    <label className="composer">
+                      <textarea
+                        aria-label="Recovery request"
+                        maxLength={500}
+                        disabled={busy}
+                        value={text}
+                        onChange={(e) => changeText(e.target.value)}
+                        placeholder="What would you like to change?"
+                      />
+                      <span className="edit">
+                        <PenLine size={15} />
+                      </span>
+                    </label>
+                    <div className="chips">
+                      <span>
+                        <Plane size={16} />
+                        Rebook flight
+                      </span>
+                      {(["claim", "hotel"] as const).map((key) => {
+                        const Icon = key === "claim" ? ShieldCheck : BedDouble;
+                        const enabled = requested[key];
+                        return (
+                          <button
+                            key={key}
+                            type="button"
+                            disabled={busy}
+                            aria-pressed={enabled}
+                            onClick={() =>
+                              setOverrides((prev) => ({
+                                ...prev,
+                                [key]: !enabled,
+                              }))
+                            }
+                          >
+                            <Icon size={16} />
+                            {key === "claim"
+                              ? "Claim insurance"
+                              : "Move check-in"}
+                            {enabled ? <Check size={13} /> : <Plus size={13} />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {error && (
+                      <p role="alert" className="error">
+                        {error}
+                      </p>
+                    )}
+                    {fallback && (
+                      <button
+                        className="btn"
+                        onClick={() => {
+                          changeText(
+                            "Rebook " +
+                              requested.flight +
+                              (requested.late
+                                ? " in the afternoon"
+                                : requested.mid
+                                  ? " at noon"
+                                  : " on the earliest flight"),
+                          );
+                          setError("");
+                          setPhase("consent");
+                        }}
+                      >
+                        Try flight only
+                      </button>
+                    )}
+                  </div>
+                  <button
+                    className="primary wide"
+                    disabled={!valid || busy}
+                    onClick={() => setPhase("consent")}
+                  >
+                    {busy ? (
+                      <Loading text={progress} />
+                    ) : (
+                      <>
+                        Find recovery plan <ArrowRight size={19} />
+                      </>
+                    )}
+                  </button>
+                  <small className="fine">
+                    <LockKeyhole size={14} />
+                    You’ll review all changes before anything is confirmed.
+                  </small>
+                </>
               )}
-              <button
-                className="primary wide"
-                disabled={!valid || busy}
-                onClick={() => setPhase("consent")}
-              >
-                {busy ? (
-                  <Loading text={progress} />
-                ) : (
-                  <>
-                    Find recovery plan <ArrowRight size={19} />
-                  </>
-                )}
-              </button>
-              <small className="fine">
-                <LockKeyhole size={14} />
-                You’ll review all changes before anything is confirmed.
-              </small>
             </section>
           ) : (
-            <section className="card plan">
+            <section tabIndex={-1} className="card plan">
               <div className="spread">
                 <h2>
                   {phase === "complete" ? (
@@ -842,15 +1009,51 @@ export function Hub() {
           <MapView
             trip={plan?.certificate.trip}
             busy={busy}
+            mode={
+              scheduled
+                ? "Standby"
+                : phase === "complete"
+                  ? "Confirmed"
+                  : phase === "review"
+                    ? "Review"
+                    : phase === "partial" || error
+                      ? "Paused"
+                      : "Ready"
+            }
+            active={
+              phase === "reading" ? work?.step : busy ? "commit" : undefined
+            }
+            includeStay={providers(plan ?? requested).includes("stay")}
             connected={!!plan}
+          />
+          <AgentActivity
+            items={items}
+            phase={phase}
+            work={work}
+            includeStay={providers(plan ?? requested).includes("stay")}
+            plan={plan}
+            results={results}
+            error={error}
           />
           <Trace items={items}>
             <ShareTrace key={runId} items={items} />
           </Trace>
         </aside>
       </div>
-      {phase === "consent" && (
-        <Modal title="Allow provider access?" close={decline}>
+      {(phase === "consent" || phase === "preview") && (
+        <Modal
+          title={
+            scheduled ? "Play the cancellation demo?" : "Allow provider access?"
+          }
+          close={scheduled ? () => setPhase("scheduled") : decline}
+        >
+          {scheduled && (
+            <p>
+              Watch VS-402 go from on time to cancelled. Travel Hub will
+              automatically request flight, claim and hotel quotes, then stop
+              for your approval.
+            </p>
+          )}
           <p>
             Allow read-only checks for this request. Your text stays here.
             VietSky receives the flight code and a random trip ID.{" "}
@@ -883,11 +1086,27 @@ export function Hub() {
             No booking or payment will be made. You can decline the plan later.
           </p>
           <div className="btnrow">
-            <button className="btn" onClick={decline}>
+            <button
+              className="btn"
+              onClick={scheduled ? () => setPhase("scheduled") : decline}
+            >
               Deny
             </button>
-            <button className="primary grow" onClick={prepare}>
-              Allow this request <ArrowRight size={17} />
+            <button
+              className="primary grow"
+              onClick={
+                scheduled
+                  ? () => {
+                      setPhase("playing");
+                      document
+                        .querySelector("#trip")
+                        ?.scrollIntoView({ block: "start" });
+                    }
+                  : prepare
+              }
+            >
+              {scheduled ? "Allow & play" : "Allow this request"}{" "}
+              <ArrowRight size={17} />
             </button>
           </div>
         </Modal>

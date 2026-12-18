@@ -36,6 +36,7 @@ try {
     if (peers.has(new URL(r.url()).host)) contacts++;
   });
   await page.goto(hub);
+  await page.getByRole("button", { name: "Simulate cancellation" }).click();
   await page.getByText("Find recovery plan").click();
   const beforeConsent = contacts;
   assert.equal(beforeConsent, 0);

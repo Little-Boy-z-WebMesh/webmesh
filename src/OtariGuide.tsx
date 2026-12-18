@@ -62,9 +62,9 @@ export function OtariGuide({ trace }: { trace: EventTarget }) {
     <div className="otari-guide">
       <strong>Try a trip with Otari</strong>
       <p>
-        Choose Connect with Otari in AI model settings. Pick a prompt below,
-        review it and press Send. Each turn can use several model calls and
-        spend credit.
+        Choose Simulate cancellation on the itinerary, then Connect with Otari
+        in AI model settings. Pick a prompt below, review it and press Send.
+        Each turn can use several model calls and spend credit.
       </p>
       <div className="prompt-list">
         {prompts.map(([label, text]) => (

@@ -15,7 +15,7 @@ Do not paste keys into chat, Devpost, URLs, repository files or Vercel. If you u
 
 ## One complete trip
 
-Start with a fresh trip. Use **Reset demo** if the previous booking is visible. Each shortcut fills a draft. Read it and press **Send** once. Wait for the response before the next step.
+Start with a fresh trip. Use **Reset demo** if the previous booking is visible. Choose **Simulate cancellation** on the itinerary, then return to **AI assistant**. The full **Play demo** route uses guided automation and already fetches quotes. Each shortcut fills a draft. Read it and press **Send** once. Wait for the response before the next step.
 
 | Step | Evidence to check |
 | --- | --- |

@@ -10,7 +10,7 @@ On December 18, 2026 the three live sites passed the [challenge Stage 1 checker]
 
 ## Run the browser tests
 
-With Chrome installed, run `npm ci` then `npm test`. The Playwright configuration starts the four localhost origins when needed. To test the deployed demo instead, set `LIVE=1` in the shell before running the suite. That run creates a few synthetic receipts. Both local and public runs passed all 28 cases. Some tests intercept browser traffic to simulate provider changes, faults and a separate transit publisher.
+With Chrome installed, run `npm ci` then `npm test`. The Playwright configuration starts the four localhost origins when needed. To test the deployed demo instead, set `LIVE=1` in the shell before running the suite. That run creates a few synthetic receipts. Both local and public runs passed all 30 cases. Some tests intercept browser traffic to simulate provider changes, faults and a separate transit publisher.
 
 1. Reject access with no partner traffic, then refuse the final plan with no write.
 2. Negotiate, change the departure, commit, open each independent receipt and refresh.
@@ -37,10 +37,11 @@ With Chrome installed, run `npm ci` then `npm test`. The Playwright configuratio
 23. Refuse to start a commit if the browser cannot persist the approved request.
 24. Fit all comparison choices on a 360-pixel phone screen.
 25. Reject a manifest-denied origin before contacting it.
-
 26. Reject an Otari callback with a mismatched state before exchanging any code.
 27. Verify EU routing and check that a prompt shortcut sends no model request.
 28. Simulate the Otari authorization and model endpoints, exercise both partner tools in the UI and read quotes and receipts around a human-approved commit.
+29. Play a cancellation, follow live delegation and the proof handoff, select an alternate departure, decline and reset.
+30. Deny or stop automatic playback before the first partner call and reload on mobile.
 
 Follow the [Otari walkthrough](OTARI.md) to repeat the trip with a real account and run live P2 separately.
 

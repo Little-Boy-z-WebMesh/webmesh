@@ -143,6 +143,7 @@ test("scripted Otari sign-in through two partner calls, quote comparison and rec
     });
   });
   key = await connect(page);
+  await page.getByRole("button", { name: "Simulate cancellation" }).click();
   async function ask(label: string) {
     await page.getByRole("button", { name: label, exact: true }).click();
     await page.locator("#ns-send").click();
@@ -176,5 +177,5 @@ test("scripted Otari sign-in through two partner calls, quote comparison and rec
   await expect(page.locator(".call-tally")).toContainText("Otari replies 14");
   expect(posts[13]).toContain("REBOOKED");
   expect(posts.join(" ")).not.toContain("CERT-9921");
-  expect(otherTraffic.filter(row => row.includes(key)).length).toBe(0);
+  expect(otherTraffic.filter((row) => row.includes(key)).length).toBe(0);
 });

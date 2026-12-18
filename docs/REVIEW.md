@@ -28,6 +28,6 @@ The four criteria have equal weight. The rules use the listed order to break tie
 
 ## Submission materials
 
-Use the [English description and instructions](DEVPOST.md). Lead with [the comparison](screens/compare.png), then [live trace](screens/live-trace.png) and [provider receipts](screens/confirmed.png). See the [MIT license](../LICENSE) and [notices](../THIRD_PARTY.md). The example uses synthetic policies and a shared demo signing key. No partner or insurer endorsement is implied.
+Use the [English description and instructions](DEVPOST.md). Lead with [the agents at work](screens/agents.png), [the comparison](screens/compare.png), [live trace](screens/live-trace.png) and [provider receipts](screens/confirmed.png). See the [MIT license](../LICENSE) and [notices](../THIRD_PARTY.md). The example uses synthetic policies and a shared demo signing key. No partner or insurer endorsement is implied.
 
 The entrant must verify registration, eligibility, representative authority, rights and any prior work disclosures on Devpost. If Otari was used for the entry, provide the account email privately on the form and a genuine observation from that use. The guided flow requires no Otari account. Submission and entrant recording remain separate from this technical review.

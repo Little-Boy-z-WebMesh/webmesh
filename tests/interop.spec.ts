@@ -15,6 +15,7 @@ test("parallel inspector receives redacted updates only until disconnected", asy
   page,
 }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "Simulate cancellation" }).click();
   await page.getByRole("button", { name: "Watch live" }).click();
   const other = page.waitForEvent("popup");
   await page.getByRole("button", { name: "Open live Inspector" }).click();
@@ -40,6 +41,7 @@ test("tabs already open follow the confirmed booking without a reload", async ({
   context,
 }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "Simulate cancellation" }).click();
   await prepare(page);
   await expect(
     page.getByRole("button", { name: "Approve all changes" }),
@@ -75,6 +77,7 @@ test("a mismatched receipt is never reported as a completed recovery", async ({
     });
   });
   await page.goto("/");
+  await page.getByRole("button", { name: "Simulate cancellation" }).click();
   await prepare(page);
   await page.getByRole("button", { name: "Approve all changes" }).click();
   await expect(
@@ -207,6 +210,7 @@ test("over-budget depth stops a graph even when a shorter path visits the same n
     await route.fulfill({ response, json });
   });
   await page.goto("/");
+  await page.getByRole("button", { name: "Simulate cancellation" }).click();
   await prepare(page);
   await expect(page.getByRole("alert")).toContainText("depth budget exceeded");
 });
