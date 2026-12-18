@@ -1,0 +1,35 @@
+{
+  "name": "webmesh",
+  "version": "1.0.0",
+  "description": "Waymesh • Browser-native travel recovery across independent agent sites",
+  "scripts": {
+    "test": "playwright test",
+    "build": "node scripts/build.mjs",
+    "dev": "node scripts/dev.mjs",
+    "check": "tsc --noEmit"
+  },
+  "author": "Little-Boy-z-WebMesh",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@cfworker/json-schema": "^4.1.9",
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@vercel/blob": "^3.0.0",
+    "ajv": "^8.20.0",
+    "lucide-react": "^1.94.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "esbuild": "^0.28.2",
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2"
+  },
+  "repository": "github:Little-Boy-z-WebMesh/webmesh",
+  "homepage": "https://waymesh-hub.vercel.app"
+}

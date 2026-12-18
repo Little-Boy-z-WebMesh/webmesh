@@ -1,0 +1,10 @@
+node_modules
+dist
+.vercel
+.env*
+*.log
+test-results
+playwright-report
+.tmp
+vendor/runtime/generated/agent-runner.bundle.js
+submission/
