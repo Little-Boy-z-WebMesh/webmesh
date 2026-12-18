@@ -1,3 +1,4 @@
+import { buildVercelProject } from "webmesh-inspector/build";
 import { build } from "esbuild";
 import { mkdir, writeFile, cp, copyFile } from "node:fs/promises";
 import { artifacts, brands, names } from "./networks.mjs";
@@ -20,6 +21,7 @@ export async function compile(local = false) {
     roles.map(async (role) => {
       const root = (local ? ".tmp/local/" : "dist/") + role,
         dir = root + "/public";
+      if (role === "inspector") return buildVercelProject(root, sites);
       await mkdir(dir, { recursive: true });
       await cp("public", dir, { recursive: true });
       await copyFile("THIRD_PARTY.md", dir + "/licenses.txt");

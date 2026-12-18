@@ -12,43 +12,6 @@
 .chips button[aria-pressed="true"] svg:last-child {
   color: #168362;
 }
-.published label {
-  display: block;
-  margin: 14px 0 6px;
-  font-size: 13px;
-}
-.published select {
-  width: 100%;
-  background: #fff5e9;
-  border: 1px solid #f1ccad;
-  border-radius: 8px;
-  margin-top: 6px;
-  padding: 8px;
-  font: 13px var(--code);
-}
-.edges {
-  margin: 10px 0;
-  max-height: 144px;
-  overflow: auto;
-  padding-left: 13px;
-  border-left: 1px dotted #d3d6d4;
-}
-.edges .line {
-  font: 12px var(--code);
-  overflow-wrap: anywhere;
-  margin: 5px 0;
-  color: var(--mute);
-}
-.edges button {
-  color: #07694e;
-  text-align: left;
-  padding: 4px 8px;
-  background: #eff7f2;
-  border-radius: 6px;
-}
-.edges button:hover {
-  text-decoration: underline;
-}
 .desk {
   display: grid;
   gap: 12px;
@@ -83,13 +46,6 @@
 .desk p {
   font-size: 14px;
 }
-.node.currentPeer {
-  box-shadow: 0 0 0 3px #9ce0cd;
-  border-color: #138661;
-}
-.watched pre {
-  margin-top: 0;
-}
 .trace > .spread {
   flex-wrap: wrap;
 }
@@ -102,20 +58,6 @@
     font-size: 15px;
     gap: 4px;
   }
-}
-.request .allowRead {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  font-size: 14px;
-  overflow-wrap: anywhere;
-}
-.request .allowRead input[type="checkbox"] {
-  width: 18px;
-  height: 18px;
-  flex: none;
-  margin: 2px 0;
-  accent-color: var(--orange);
 }
 * {
   box-sizing: border-box;
@@ -489,8 +431,7 @@ dialog {
 }
 .composer textarea,
 .request input:not([hidden]),
-.request select,
-.jsonInput {
+.request select {
   display: block;
   border-radius: 13px;
   border: 1px solid #dedfda;
@@ -926,31 +867,10 @@ p.error {
   margin: 12px 0 16px;
 }
 .request input:not([hidden]),
-.jsonInput,
 .request select {
   font: 13px/1.5 var(--code);
   padding: 12px;
   margin-top: 8px;
-}
-.jsonInput {
-  min-height: 170px;
-}
-.presets .btn {
-  font-size: 13px;
-  padding: 7px 11px;
-}
-.presets .symbol,
-.presets img {
-  width: 23px;
-  height: 23px;
-  border-radius: 6px;
-}
-.presets svg {
-  width: 15px;
-}
-.import,
-.empty {
-  padding: 0 24px 18px;
 }
 .departure {
   font-weight: 700;
@@ -960,39 +880,6 @@ p.error {
   padding: 3px 6px;
   border-radius: 6px;
   max-width: 100%;
-}
-.replay {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  justify-content: center;
-  overflow-wrap: anywhere;
-}
-.replay span {
-  padding: 8px 12px;
-  border-radius: 14px;
-  background: #fff1e6;
-  color: #9a370e;
-  font-size: 13px;
-  font-weight: 600;
-}
-.request input[type="range"] {
-  padding: 0;
-  accent-color: var(--orange);
-}
-.checks,
-.checks span {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.checks span {
-  font-size: 12px;
-  color: var(--green);
-  background: #eaf8f1;
-  border-radius: 6px;
-  padding: 5px 7px;
 }
 @media (min-width: 921px) {
   .sticky {

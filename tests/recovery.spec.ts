@@ -199,6 +199,7 @@ test("Inspector reads a real graph, verifies evidence and replays a redacted tra
   page,
 }) => {
   await page.goto(sites.inspector);
+  await page.getByRole("button", { name: "VietSky" }).click();
   await page.getByText("Inspect network").click();
   await page.getByText("Run read-only action").click();
   await expect(page.getByText(/POST passed/)).toBeVisible();
@@ -209,7 +210,7 @@ test("Inspector reads a real graph, verifies evidence and replays a redacted tra
   await page.getByLabel("Action", { exact: true }).selectOption("confirm");
   await expect(page.getByText(/Execution blocked/)).toBeVisible();
   const download = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Export" }).click();
+  await page.getByRole("button", { name: "Export", exact: true }).click();
   const file = await (await download).path();
   const trace = await import("node:fs/promises").then((fs) =>
     fs.readFile(file, "utf8"),

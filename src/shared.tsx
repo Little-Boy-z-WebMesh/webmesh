@@ -20,7 +20,6 @@ import {
   Terminal,
   Loader,
   RotateCcw,
-  ExternalLink,
   Network,
 } from "lucide-react";
 import {
@@ -70,54 +69,34 @@ export function Header() {
             <BriefcaseBusiness size={17} />
             Travel hub
           </a>
-          {role !== "inspector" && (
-            <a
-              href="#assistant"
-              onClick={(e) => {
-                if (location.hash.startsWith("#trip=")) {
-                  e.preventDefault();
-                  document.getElementById("assistant")?.scrollIntoView();
-                }
-              }}
-            >
-              <Sparkles size={17} />
-              AI assistant
-            </a>
-          )}
           <a
-            className={role === "inspector" ? "active" : ""}
-            href={sites.inspector}
-            target={role === "inspector" ? "_self" : "_blank"}
-            rel="noreferrer"
+            href="#assistant"
+            onClick={(e) => {
+              if (location.hash.startsWith("#trip=")) {
+                e.preventDefault();
+                document.getElementById("assistant")?.scrollIntoView();
+              }
+            }}
           >
+            <Sparkles size={17} />
+            AI assistant
+          </a>
+          <a href={sites.inspector} target="_blank" rel="noreferrer">
             <Terminal size={18} />
-            Inspector {role !== "inspector" && <ArrowUpRight size={15} />}
+            Inspector <ArrowUpRight size={15} />
           </a>
         </nav>
         <div className="line navRight">
-          {role === "inspector" ? (
-            <a
-              className="btn"
-              href="https://github.com/Little-Boy-z-WebMesh/webmesh"
-              target="_blank"
-              rel="noreferrer"
-            >
-              Source code <ExternalLink size={15} />
-            </a>
-          ) : (
-            <>
-              <span className="demo">
-                <i /> Demo mode
-              </span>
-              <button
-                className="square"
-                title="AI model settings"
-                onClick={settings}
-              >
-                <SlidersHorizontal size={18} />
-              </button>
-            </>
-          )}
+          <span className="demo">
+            <i /> Demo mode
+          </span>
+          <button
+            className="square"
+            title="AI model settings"
+            onClick={settings}
+          >
+            <SlidersHorizontal size={18} />
+          </button>
         </div>
       </div>
     </header>
@@ -289,12 +268,10 @@ export function MapView({
   trip,
   busy,
   connected,
-  activeHost,
 }: {
   trip?: string;
   busy?: boolean;
   connected?: boolean;
-  activeHost?: string;
 }) {
   const [info, setInfo] = useState(false);
   return (
@@ -325,11 +302,7 @@ export function MapView({
         {(["air", "stay"] as Provider[]).map((k) => (
           <a
             key={k}
-            className={
-              "node " +
-              k +
-              (activeHost === new URL(sites[k]).host ? " currentPeer" : "")
-            }
+            className={"node " + k}
             href={sites[k] + (trip ? "#trip=" + trip : "")}
             target="_blank"
             rel="noreferrer"
@@ -436,11 +409,9 @@ export function Footer() {
     <footer className="spread">
       <span>Waymesh · Open Agentic Web</span>
       <div className="btnrow">
-        {role !== "inspector" && (
-          <a href="/agent-manifest.json" target="_blank" rel="noreferrer">
-            Manifest <ArrowUpRight size={13} />
-          </a>
-        )}
+        <a href="/agent-manifest.json" target="_blank" rel="noreferrer">
+          Manifest <ArrowUpRight size={13} />
+        </a>
         <a
           href="https://github.com/Little-Boy-z-WebMesh/webmesh"
           target="_blank"

@@ -31,6 +31,8 @@ With Chrome installed, run `npm ci` then `npm test`. The Playwright configuratio
 17. Request only a flight change and verify that SafeTrip receives no traffic.
 18. Discover a renamed action and block an unsupported write before approval.
 
+The standalone [Inspector test suite](https://github.com/Little-Boy-z-WebMesh/webmesh-inspector/tree/main/tests) covers the local transit service, CLI exit codes, live client, report export and browser sandbox. The travel integration uses a pinned Inspector build.
+
 ## Reproduce the Stage 1 checks
 
 Use Node 22+ and Chrome. Clone the public checker separately.

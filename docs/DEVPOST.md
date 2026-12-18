@@ -30,7 +30,7 @@ Approval and success are different events. A network failure can happen between 
 
 ## Community contribution
 
-The open-source Agentic Web Inspector lets developers inspect JSON network definitions, diagnose malformed references, test browser CORS access, follow a redacted live trace with consent and replay an export offline. Its read-only sandbox can pass a signed test certificate between the two demo sites. Other publishers can [expose a read operation](INTEROP.md) for a visitor to test with explicit permission. Inspector complements the challenge checker with an interactive view of the workflow.
+The open-source Agentic Web Inspector lets developers inspect JSON network definitions, diagnose malformed references, test browser CORS access, follow a redacted live trace with consent and replay an export offline. Its read-only sandbox can pass a signed test certificate between the two demo sites. Other publishers can [expose a read operation](https://github.com/Little-Boy-z-WebMesh/webmesh-inspector/blob/main/docs/INTEROP.md) for a visitor to test with explicit permission. Inspector complements the challenge checker with an interactive view of the workflow.
 
 ## Scope and next steps
 
@@ -40,7 +40,7 @@ This is a fictional travel simulation. A production pilot would need traveler id
 
 - [Live demo](https://waymesh-hub.vercel.app/)
 - [VietSky Airlines](https://waymesh-air.vercel.app/) and [SafeTrip & Stay](https://waymesh-stay.vercel.app/)
-- [Agentic Web Inspector](https://waymesh-inspector.vercel.app/)
+- [Agentic Web Inspector](https://waymesh-inspector.vercel.app/) · [Standalone source](https://github.com/Little-Boy-z-WebMesh/webmesh-inspector)
 - [Source and testing instructions](https://github.com/Little-Boy-z-WebMesh/webmesh)
 - [Browser verification](TESTING.md)
 - [Screenshot gallery](screens/)

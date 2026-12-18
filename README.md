@@ -27,7 +27,7 @@ To see the providers work independently, open VietSky, select **Check flight** a
 | [Personal Travel Hub](https://waymesh-hub.vercel.app/) | Interprets the request, discovers peers, coordinates quotes and enforces approval | [manifest](https://waymesh-hub.vercel.app/agent-manifest.json) · [network](https://waymesh-hub.vercel.app/agent-network.json) · [links](https://waymesh-hub.vercel.app/links.json) |
 | [VietSky Airlines](https://waymesh-air.vercel.app/) | Exposes disruption evidence, departures and a booking record | [manifest](https://waymesh-air.vercel.app/agent-manifest.json) · [network](https://waymesh-air.vercel.app/agent-network.json) |
 | [SafeTrip & Stay](https://waymesh-stay.vercel.app/) | Checks evidence and quotes insurance and arrival changes | [manifest](https://waymesh-stay.vercel.app/agent-manifest.json) · [network](https://waymesh-stay.vercel.app/agent-network.json) |
-| [Agentic Web Inspector](https://waymesh-inspector.vercel.app/) | Checks public JSON and browser access, tests read operations and replays traces | [Inspector source](src/tools.tsx) · [validation code](src/runtime.ts) |
+| [Agentic Web Inspector](https://waymesh-inspector.vercel.app/) | Checks public JSON and browser access, tests read operations and replays traces | [Standalone repository](https://github.com/Little-Boy-z-WebMesh/webmesh-inspector) · [validation code](https://github.com/Little-Boy-z-WebMesh/webmesh-inspector/blob/main/src/runtime.ts) |
 
 ### How composition works
 
@@ -75,9 +75,11 @@ The simulation uses browser consent and CORS. Production use would also need aut
 
 ### Reuse Inspector
 
+[Webmesh Inspector](https://github.com/Little-Boy-z-WebMesh/webmesh-inspector) is maintained independently. This application pins its source by commit in the npm lockfile. The standalone browser UI, CLI, transit example and trace client run without this repository. See the [trace guide](https://github.com/Little-Boy-z-WebMesh/webmesh-inspector/blob/main/docs/TRACES.md) to connect another application.
+
 Enter a site root, a manifest URL or an exact network URL such as `https://waymesh-air.vercel.app/vietsky`. The checker reads JSON from the same origin as the target, validates the manifest, links and graph, and reports missing nodes, duplicate agents and cycles. A root selects the first published network. For a site under a folder, include the trailing slash. Browser fetch failures may represent CORS, redirects or connectivity issues.
 
-For the interactive sandbox, inspect VietSky and run the disruption lookup. Inspect SafeTrip in the same tab. The form reuses the signed evidence for the claim or hotel read. The browser performs the JSON POST preflight. Third-party networks following the [action extension](docs/INTEROP.md) can be tested with a separate opt-in for each declared read. Inspector never auto-fills a third-party request with a demo proof. Only use trusted services with synthetic data. Writes are restricted to offline argument validation. Inspector accepts resolved JSON, same-origin graph files and same-origin action paths. It does not load executable extensions. Use the official checker for Stage 1.
+For the interactive sandbox, select **VietSky**, choose **Inspect network** and run the disruption lookup. Inspect SafeTrip in the same tab. The form reuses the signed evidence for the claim or hotel read. The browser performs the JSON POST preflight. Third-party networks following the [action extension](https://github.com/Little-Boy-z-WebMesh/webmesh-inspector/blob/main/docs/INTEROP.md) can be tested with a separate opt-in for each declared read. Inspector never auto-fills a third-party request with a demo proof. Only use trusted services with synthetic data. Writes are restricted to offline argument validation. Inspector accepts resolved JSON, same-origin graph files and same-origin action paths. It does not load executable extensions. Use the official checker for Stage 1.
 
 ## Run locally
 

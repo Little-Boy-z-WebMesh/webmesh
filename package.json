@@ -28,7 +28,8 @@
     "@types/react-dom": "^19.3.0",
     "esbuild": "^0.28.2",
     "prettier": "^3.10.3",
-    "typescript": "^7.1.2"
+    "typescript": "^7.1.2",
+    "webmesh-inspector": "https://codeload.github.com/Little-Boy-z-WebMesh/webmesh-inspector/tar.gz/ad88de717edb88613ca57fa32db476abb9b14f9f"
   },
   "repository": "github:Little-Boy-z-WebMesh/webmesh",
   "homepage": "https://waymesh-hub.vercel.app"

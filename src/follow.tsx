@@ -3,8 +3,8 @@ import { Radio, Unplug } from "lucide-react";
 import { sites, redact, type EventRow } from "./runtime";
 import { Modal } from "./shared";
 
-export const followRequest = "waymesh.follow.v1";
-export const followStop = "waymesh.stop.v1";
+const followRequest = "waymesh.follow.v1";
+const followStop = "waymesh.stop.v1";
 
 // Only plain, redacted snapshots cross this channel. No commands can be sent back.
 function snapshot(events: EventRow[]) {
@@ -110,59 +110,4 @@ export function ShareTrace({ items }: { items: EventRow[] }) {
       )}
     </>
   );
-}
-
-export function useFollow() {
-  const [state, setState] = useState<"off" | "waiting" | "live" | "ended">(
-    "off",
-  );
-  const [events, setEvents] = useState<EventRow[]>([]);
-  const ref = useRef<MessagePort | null>(null);
-  function disconnect() {
-    ref.current?.postMessage(followStop);
-    ref.current?.close();
-    ref.current = null;
-    setState("ended");
-  }
-  useEffect(() => {
-    if (location.hash !== "#follow" || !window.opener) return;
-    const opener = window.opener;
-    setState("waiting");
-    const timeout = setTimeout(disconnect, 15000);
-    function accept(e: MessageEvent) {
-      if (
-        e.origin !== sites.hub ||
-        e.source !== opener ||
-        e.data !== followRequest ||
-        !e.ports[0] ||
-        ref.current
-      )
-        return;
-      clearTimeout(timeout);
-      window.removeEventListener("message", accept);
-      ref.current = e.ports[0];
-      ref.current.onmessage = (message) => {
-        if (message.data === followStop) {
-          disconnect();
-          return;
-        }
-        if (Array.isArray(message.data) && message.data.length <= 65) {
-          setState("live");
-          setEvents(message.data);
-        }
-      };
-      window.opener = null;
-      history.replaceState(null, "", location.pathname);
-    }
-    window.addEventListener("message", accept);
-    window.addEventListener("pagehide", disconnect);
-    opener.postMessage(followRequest, sites.hub);
-    return () => {
-      clearTimeout(timeout);
-      window.removeEventListener("message", accept);
-      window.removeEventListener("pagehide", disconnect);
-      disconnect();
-    };
-  }, []);
-  return { state, events, disconnect };
 }

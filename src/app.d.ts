@@ -1,5 +1,5 @@
 declare const __APP__: {
-  role: "air" | "stay" | "hub" | "inspector";
+  role: "air" | "stay" | "hub";
   sites: Record<"air" | "stay" | "hub" | "inspector", string>;
   brand: string;
 };

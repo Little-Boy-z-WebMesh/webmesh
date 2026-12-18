@@ -1,5 +1,7 @@
 # Deploying the four sites
 
+The Inspector is maintained in [webmesh-inspector](https://github.com/Little-Boy-z-WebMesh/webmesh-inspector). This build imports its pinned builder to preserve the four-site workflow. To update Inspector independently, deploy its own repository to the Inspector project with the same configured origins. Update the dependency pin here before the next combined deployment.
+
 Use four Vercel projects. Build locally from the repository root with Node.js 22.16 or newer. Keep the provider stores and secrets separate from Git. No provider account is needed for the local demo.
 
 1. Choose four stable HTTPS origins. Set `HUB_ORIGIN`, `AIR_ORIGIN`, `STAY_ORIGIN` and `INSPECTOR_ORIGIN` in the shell before building. Omit trailing slashes. The defaults in `scripts/build.mjs` point at the live Waymesh projects. Set all four when deploying a fork.
