@@ -1,3 +1,4 @@
+import { publicFacts } from "../src/policy.js";
 import { buildVercelProject } from "webmesh-inspector/build";
 import { build } from "esbuild";
 import { mkdir, writeFile, cp, copyFile } from "node:fs/promises";
@@ -59,7 +60,27 @@ export async function compile(local = false) {
 ${names[role] ? '<link rel="agent-manifest" href="/agent-manifest.json">' : ""}
 </head><body><div id="root"></div><script type="module" src="/runtime.js"></script></body></html>`,
       );
-      if (role === "air" || role === "stay") {
+      const provider = role === "air" || role === "stay";
+      if (provider) {
+        // Isolate public policy reads from the itinerary and from any logged-in page.
+        await writeFile(
+          dir + "/policy-bridge.html",
+          '<!doctype html><html lang="en"><meta charset="utf-8"><title>Public travel policy</title><body><script type="module" src="/policy-bridge.js"></script></body></html>',
+        );
+        const policy = {
+          demo: true,
+          provider: brands[role],
+          facts: publicFacts(role === "air"),
+        };
+        await writeFile(
+          dir + "/policy-bridge.js",
+          "window.policyReader=" +
+            JSON.stringify(sites.hub) +
+            ";window.waymeshState=()=>(" +
+            JSON.stringify(policy) +
+            ");import('/runtime/action-bridge.js');",
+        );
+
         await build({
           stdin: {
             contents: `import {handler} from "./server/actions.mjs"; export default handler("${role}",${JSON.stringify(sites)},process.env.WAYMESH_SIGNING_KEY)`,
@@ -79,7 +100,9 @@ ${names[role] ? '<link rel="agent-manifest" href="/agent-manifest.json">' : ""}
         "Referrer-Policy": "no-referrer",
         "X-Content-Type-Options": "nosniff",
         "Content-Security-Policy":
-          "default-src 'self'; script-src 'self'; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+          "frame-src " +
+          (role === "hub" ? sites.air + " " + sites.stay : "'none'") +
+          "; default-src 'self'; script-src 'self'; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
       };
       await writeFile(
         root + "/vercel.json",
@@ -93,6 +116,22 @@ ${names[role] ? '<link rel="agent-manifest" href="/agent-manifest.json">' : ""}
                 value,
               })),
             },
+            ...(provider
+              ? [
+                  {
+                    source: "/policy-bridge.html",
+                    headers: [
+                      {
+                        key: "Content-Security-Policy",
+                        value:
+                          "default-src 'self'; frame-ancestors " +
+                          sites.hub +
+                          "; object-src 'none'; base-uri 'none'; form-action 'none'",
+                      },
+                    ],
+                  },
+                ]
+              : []),
             {
               source: "/(.*).json",
               headers: [

@@ -11,4 +11,6 @@ Use four Vercel projects. Build locally from the repository root with Node.js 22
 5. Publish the providers followed by the Hub and Inspector using `vercel deploy --prod --cwd dist/air` and the equivalent commands for the remaining directories. Check each alias matches the build origins. If an alias changes, update the origins and rebuild and publish all four sites together.
 6. Verify public JSON with a browser, run the official checker on each agent site and verify receipts with the guided flow. The live Playwright suite targets the published Waymesh URLs in `tests/recovery.spec.ts`. Change them to your own before running it against a fork.
 
+The Hub must be able to frame the two configured provider origins. Each provider serves a dedicated `/policy-bridge.html` that permits only the Hub as a frame ancestor and exposes public policy facts. All three main pages keep framing disabled. Rebuild when changing any origin. Run the live assistant tests to catch mismatches in deployed framing policies.
+
 The demo writes small synthetic records to the private stores. Review storage and traffic in the hosting dashboard. Resetting the form leaves existing receipts intact. If you rotate the shared key, existing uncommitted certificates become invalid.

@@ -1,3 +1,4 @@
+import { publicFacts } from "./policy.js";
 import { ProviderDesk } from "./provider-desk";
 import { useState, useEffect } from "react";
 import {
@@ -110,19 +111,7 @@ export function ProviderPage() {
       window.removeEventListener("focus", focus);
     };
   }, [trip, reload]);
-  const facts = air
-    ? [
-        "VS-402 · Cancelled by airline",
-        "VS-104 · 07:00 · $0 change fee",
-        "VS-218 · 11:30 · $0 change fee",
-        "VS-316 · 16:00 · $20 change fee",
-      ]
-    : [
-        "Policy ST-882 · Airline cancellations",
-        "$150 benefit with valid signed proof",
-        "Flexible hotel arrival · $0 change fee",
-        "Check-in depends on new arrival time",
-      ];
+  const facts = publicFacts(air);
   window.waymeshState = () => ({
     demo: true,
     provider: brand,
@@ -142,7 +131,7 @@ export function ProviderPage() {
       <div className="columns">
         <div className="left">
           <Hero
-            departure={air ? receipt?.departureDate : undefined}
+            departure={receipt?.departureDate}
             rebook={air ? receipt?.summary.split(" · $")[0] : undefined}
             stayConfirmed={!air && !!receipt}
           />

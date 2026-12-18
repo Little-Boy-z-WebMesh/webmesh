@@ -1320,3 +1320,133 @@ p.error {
     min-height: 44px;
   }
 }
+
+.compare {
+  background: #f7f9f8;
+  border: 1px solid #e0e7e3;
+  border-radius: 12px;
+  padding: 12px 15px;
+  font-size: 14px;
+}
+.compare summary,
+.preferences,
+.candidates button span,
+.privacy,
+.costbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.compare summary {
+  color: #21453c;
+  font-weight: 660;
+}
+.compare summary span {
+  margin-left: auto;
+  color: #566860;
+  font-weight: 500;
+  font-size: 13px;
+}
+.compare[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.preferences {
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  margin-top: 16px;
+}
+.preferences label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-weight: 560;
+}
+.preferences input[type="time"] {
+  border: 1px solid #cfd9d4;
+  background: #fff;
+  border-radius: 8px;
+  padding: 5px;
+}
+.preferences input[type="checkbox"] {
+  accent-color: #0c775d;
+  width: 16px;
+  height: 16px;
+}
+.preferences .bare {
+  margin-left: auto;
+  text-decoration: underline;
+}
+.compare p {
+  font-size: 13px;
+  margin-top: 10px;
+  color: #53635b;
+}
+.candidates {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 13px;
+}
+.candidates button {
+  border: 1px solid #d9e2dd;
+  background: #fff;
+  border-radius: 10px;
+  padding: 11px;
+  text-align: left;
+  display: grid;
+  gap: 3px;
+  font-size: 13px;
+}
+.candidates button span {
+  justify-content: space-between;
+}
+.candidates button[aria-pressed="true"] {
+  background: #e6f5ee;
+  color: #085842;
+  border-color: #0e7f60;
+}
+.candidates button:disabled {
+  opacity: 1;
+  color: #626768;
+  background: #f3f3ef;
+}
+.candidates button:hover:not(:disabled) {
+  border-color: #10815c;
+}
+.candidates em {
+  font-style: normal;
+  color: #a34012;
+}
+.costbar {
+  font-size: 14px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.costbar span {
+  font-size: 12px;
+  color: #646968;
+}
+@media (max-width: 580px) {
+  .compare {
+    padding: 11px;
+  }
+  .compare summary {
+    font-size: 13px;
+    gap: 5px;
+  }
+  .compare summary span {
+    font-size: 11px;
+  }
+  .candidates {
+    grid-template-columns: 1fr;
+  }
+  .candidates button {
+    grid-template-columns: 1fr 1.2fr;
+  }
+  .preferences .bare {
+    margin-left: 0;
+  }
+  .candidates button span {
+    justify-content: flex-start;
+  }
+}

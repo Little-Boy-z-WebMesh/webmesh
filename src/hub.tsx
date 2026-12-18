@@ -1,3 +1,4 @@
+import { Compare, noLimits, conflict, fees } from "./options";
 import { ShareTrace } from "./follow";
 import { approvedFacts, departureDate, receiptSummary } from "./binding.js";
 import { useState, useEffect } from "react";
@@ -36,7 +37,7 @@ import {
 } from "./runtime";
 import { Hero, Heading, Trace, MapView, Modal, Logo, Loading } from "./shared";
 
-type Plan = {
+export type Plan = {
   certificate: Certificate;
   requestId: string;
   offer: Offer;
@@ -114,8 +115,10 @@ function intent(s: string) {
     mid: /midday|noon|trua|11:30/.test(q),
   };
 }
-function argsFor(p: Plan) {
+function argsFor(p: Plan, site: Provider) {
   const { certificate, offer, claim, hotel, requestId, benefit } = p;
+  if (site === "air")
+    return { requestId, choice: { certificate, offer }, approved: true };
   return {
     requestId,
     choice: { certificate, offer, claim, hotel },
@@ -133,12 +136,12 @@ async function matchesPlan(
   if (
     !action ||
     !receipt ||
-    receipt.summary !== receiptSummary(site, argsFor(plan)) ||
+    receipt.summary !== receiptSummary(site, argsFor(plan, site)) ||
     receipt.departureDate !== departureDate(plan.certificate)
   )
     return false;
   const data = new TextEncoder().encode(
-    approvedFacts(site, action, argsFor(plan)),
+    approvedFacts(site, action, argsFor(plan, site)),
   );
   const digest = await crypto.subtle.digest("SHA-256", data);
   return (
@@ -179,12 +182,43 @@ async function discover(run: Run, keys: Provider[]) {
 }
 function previous(): { plan?: Plan; results: Result } {
   try {
-    return JSON.parse(
-      sessionStorage.getItem("approved-trip") || '{"results":{}}',
-    );
+    const saved = JSON.parse(sessionStorage.getItem("approved-trip") || "null");
+    const p = saved?.plan;
+    if (
+      !p?.certificate?.trip ||
+      !Number.isFinite(p.certificate.expires) ||
+      !p.offer?.code ||
+      !p.benefit ||
+      !p.requestId
+    )
+      return { results: {} };
+    const results: Result = {};
+    for (const k of providers(p)) {
+      const r = saved.results?.[k];
+      if (
+        r?.site === k &&
+        r.status === "CONFIRMED" &&
+        r.requestId === p.requestId &&
+        r.trip === p.certificate.trip &&
+        r.summary === receiptSummary(k, argsFor(p, k)) &&
+        r.departureDate === departureDate(p.certificate) &&
+        /^[a-f0-9]{64}$/.test(r.planHash)
+      )
+        results[k] = r;
+    }
+    return { plan: p, results };
   } catch {
     return { results: {} };
   }
+}
+function persist(plan: Plan, results: Result) {
+  // Status recovery only needs the trip identifier, never the signing material.
+  sessionStorage.setItem(
+    "approved-trip",
+    JSON.stringify({ plan, results }, (key, value) =>
+      key === "signature" ? undefined : value,
+    ),
+  );
 }
 export function Hub() {
   const [saved] = useState(previous);
@@ -215,14 +249,27 @@ export function Hub() {
         ]
       : startEvents(),
   );
+  const [fallback, offerFlightOnly] = useState(false);
   const [progress, setProgress] = useState("");
   const [stamp, tick] = useState(Date.now());
   const plan = bundle?.plan;
+  const [limits, changeLimits] = useState(noLimits);
+  function choose(next: Plan) {
+    if (!bundle || phase !== "review") return;
+    setBundle({ ...bundle, plan: next });
+    log({
+      title: "Departure updated",
+      detail: next.offer.code + " · " + next.offer.departure,
+      kind: "wait",
+      data: next,
+    });
+  }
   const [overrides, setOverrides] = useState<
     Partial<Pick<Plan, "claim" | "hotel">>
   >({});
   const requested = { ...intent(text), ...overrides };
   function changeText(value: string) {
+    offerFlightOnly(false);
     setOverrides({});
     setText(value);
   }
@@ -239,7 +286,11 @@ export function Hub() {
   }, [phase]);
   const reset = () => {
     if (busy) return;
-    sessionStorage.removeItem("approved-trip");
+    try {
+      sessionStorage.removeItem("approved-trip");
+    } catch {
+      /* No local record when browser storage is disabled. */
+    }
     setBundle(undefined);
     setResults({});
     setError("");
@@ -257,6 +308,17 @@ export function Hub() {
     policy:
       "Rebooking, insurance and check-in depend on provider quotes. Use the guided form for a signed quote and review it before confirming.",
     receipts: Object.values(results).map((r) => r.summary),
+    ...(phase === "review" && bundle?.alternatives
+      ? {
+          selected: plan?.offer.code,
+          quotes: bundle.alternatives.map((p) => ({
+            ...p.offer,
+            checkIn: p.hotel ? p.benefit.checkIn : undefined,
+            payout: p.claim ? p.benefit.payout : undefined,
+            hotelFee: p.benefit.fee,
+          })),
+        }
+      : {}),
   });
   window.waymeshPrepare = (s) => {
     if (phase !== "ready")
@@ -288,6 +350,8 @@ export function Hub() {
       return;
     }
     setError("");
+    offerFlightOnly(false);
+    changeLimits(noLimits);
     setPhase("reading");
     const keys = providers(requested),
       run = runFor(keys);
@@ -354,7 +418,7 @@ export function Hub() {
           "Missing approval-gated operation for " + key,
         );
         for (const option of alternatives)
-          check(op.inputSchema, argsFor(option), op.name);
+          check(op.inputSchema, argsFor(option, key), op.name);
       }
       const plan = alternatives[0];
       tick(Date.now());
@@ -367,13 +431,28 @@ export function Hub() {
         data: plan,
       });
     } catch (e) {
+      offerFlightOnly(
+        keys.includes("stay") &&
+          (errorText(e).includes(new URL(sites.stay).host) ||
+            errorText(e).includes("for stay")),
+      );
       setError(errorText(e));
       log({ title: "Request stopped", kind: "error", detail: errorText(e) });
       setPhase("ready");
     }
   }
   async function finish(checkOnly = false) {
-    if (!plan || !bundle || busy) return;
+    if (
+      !plan ||
+      !bundle ||
+      busy ||
+      (!checkOnly && (phase !== "review" || conflict(plan, limits)))
+    )
+      return;
+    if (!checkOnly && plan.certificate.expires <= Date.now()) {
+      tick(Date.now());
+      return;
+    }
     const keys = providers(plan),
       run = runFor(keys);
     const found = { ...results };
@@ -381,22 +460,28 @@ export function Hub() {
     setPhase(checkOnly ? "checking" : "writing");
     try {
       if (!checkOnly) {
-        assert(
-          phase === "review" && plan.certificate.expires > Date.now(),
-          "Quote expired",
-        );
-        sessionStorage.setItem(
-          "approved-trip",
-          JSON.stringify({ plan, results }),
-        );
+        try {
+          persist(plan, results);
+        } catch {
+          setPhase("review");
+          setError(
+            "No changes sent. Enable session storage so you can recover your receipts.",
+          );
+          return;
+        }
         log({
           title: "Plan approved",
           detail: "Sending one request per provider",
           kind: "done",
-          data: argsFor(plan),
+          data: Object.fromEntries(keys.map((k) => [k, argsFor(plan, k)])),
         });
       }
-      const peers = checkOnly ? await discover(run, keys) : bundle.peers;
+      const peers = checkOnly
+        ? await discover(
+            run,
+            keys.filter((k) => !found[k]),
+          )
+        : bundle.peers;
       const outcomes = await Promise.allSettled(
         keys
           .filter((k) => !found[k])
@@ -408,7 +493,7 @@ export function Hub() {
                     trip: plan.certificate.trip,
                   })
                 ).receipt
-              : await run.invoke(peer, "confirm", argsFor(plan), true);
+              : await run.invoke(peer, "confirm", argsFor(plan, k), true);
             assert(
               receipt?.requestId === plan.requestId &&
                 receipt.site === k &&
@@ -419,10 +504,13 @@ export function Hub() {
             );
             found[k] = receipt;
             setResults({ ...found });
-            sessionStorage.setItem(
-              "approved-trip",
-              JSON.stringify({ plan, results: found }),
-            );
+            try {
+              persist(plan, found);
+            } catch {
+              setError(
+                "Download your receipts before closing this tab. Local storage is full.",
+              );
+            }
           }),
       );
       const failed = outcomes.filter((o) => o.status === "rejected");
@@ -510,6 +598,26 @@ export function Hub() {
                   {error}
                 </p>
               )}
+              {fallback && (
+                <button
+                  className="btn"
+                  onClick={() => {
+                    changeText(
+                      "Rebook " +
+                        requested.flight +
+                        (requested.late
+                          ? " in the afternoon"
+                          : requested.mid
+                            ? " at noon"
+                            : " on the earliest flight"),
+                    );
+                    setError("");
+                    setPhase("consent");
+                  }}
+                >
+                  Try flight only
+                </button>
+              )}
               <button
                 className="primary wide"
                 disabled={!valid || busy}
@@ -547,6 +655,20 @@ export function Hub() {
                   {plan.certificate.cancellation_token}
                 </span>
               </div>
+              {phase === "review" && bundle.alternatives && (
+                <Compare
+                  plans={bundle.alternatives}
+                  selected={plan}
+                  limits={limits}
+                  change={changeLimits}
+                  select={choose}
+                />
+              )}
+              {phase === "review" && conflict(plan, limits) && (
+                <p role="alert" className="error">
+                  No matching departure. Open Compare to adjust your limits.
+                </p>
+              )}
               <div className="planline">
                 <Plane />
                 <div>
@@ -559,18 +681,15 @@ export function Hub() {
                         const next = bundle.alternatives!.find(
                           (p) => p.offer.code === e.target.value,
                         )!;
-                        setBundle({ ...bundle, plan: next });
-                        log({
-                          title: "Departure updated",
-                          detail:
-                            next.offer.code + " · " + next.offer.departure,
-                          kind: "wait",
-                          data: next,
-                        });
+                        choose(next);
                       }}
                     >
                       {bundle.alternatives.map((p) => (
-                        <option key={p.offer.code} value={p.offer.code}>
+                        <option
+                          key={p.offer.code}
+                          value={p.offer.code}
+                          disabled={!!conflict(p, limits)}
+                        >
                           {p.offer.code} · {p.offer.departure} –{" "}
                           {p.offer.arrival}
                         </option>
@@ -608,6 +727,17 @@ export function Hub() {
               )}
               {phase === "review" && (
                 <>
+                  <div className="costbar">
+                    <strong>Change fees ${fees(plan)}</strong>
+                    <span>
+                      Quote expires in{" "}
+                      {Math.max(
+                        0,
+                        Math.ceil((plan.certificate.expires - stamp) / 60000),
+                      )}{" "}
+                      min
+                    </span>
+                  </div>
                   <details className="payload">
                     <summary>
                       Review destinations & arguments <ChevronDown size={15} />
@@ -626,9 +756,9 @@ export function Hub() {
                             (o) => o.intent === "confirm",
                           )?.name
                         }
+                        <pre>{redact(argsFor(plan, k))}</pre>
                       </div>
                     ))}
-                    <pre>{redact(argsFor(plan))}</pre>
                   </details>
                   <div className="btnrow">
                     <button className="btn" onClick={decline}>
@@ -636,7 +766,10 @@ export function Hub() {
                     </button>
                     <button
                       className="primary grow"
-                      disabled={plan.certificate.expires <= stamp}
+                      disabled={
+                        !!conflict(plan, limits) ||
+                        plan.certificate.expires <= stamp
+                      }
                       onClick={() => finish()}
                     >
                       Approve all changes <ArrowRight size={17} />
@@ -651,6 +784,11 @@ export function Hub() {
                           .join(" and ")}
                   </small>
                 </>
+              )}
+              {error && phase !== "partial" && (
+                <p role="alert" className="error">
+                  {error}
+                </p>
               )}
               {busy && (
                 <Loading
@@ -714,9 +852,10 @@ export function Hub() {
       {phase === "consent" && (
         <Modal title="Allow provider access?" close={decline}>
           <p>
-            Allow read-only discovery and quotes for this request. Only the
-            flight reference, a random trip ID and relevant quote details are
-            shared.
+            Allow read-only checks for this request. Your text stays here.
+            VietSky receives the flight code and a random trip ID.{" "}
+            {providers(requested).includes("stay") &&
+              "SafeTrip receives signed proof and any flight options needed to calculate check-in."}
           </p>
           {providers(requested).map((k) => (
             <div key={k} className="planline">

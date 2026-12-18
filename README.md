@@ -2,7 +2,7 @@
 
 A cancellation at 11 p.m. leaves a traveler with three jobs. Find a flight, prove the cancellation to the insurer and arrange a later hotel arrival. Waymesh connects the three decisions in a browser, lets the traveler compare the results, and asks for one final approval.
 
-[Try Travel Hub](https://waymesh-hub.vercel.app/) · [Inspect a network](https://waymesh-inspector.vercel.app/) · [Submission and demo guide](docs/DEVPOST.md) · [Testing](docs/TESTING.md)
+[Try Travel Hub](https://waymesh-hub.vercel.app/) · [Inspect a network](https://waymesh-inspector.vercel.app/) · [Submission and demo guide](docs/DEVPOST.md) · [Testing](docs/TESTING.md) · [Challenge review](docs/REVIEW.md)
 
 ![Waymesh Travel Hub with the cancelled SGN to DAD itinerary and the three-agent network](docs/screens/hub.png)
 
@@ -19,6 +19,12 @@ All travel data, tickets, claims and money are fictional. Only use demo data. Ti
 To see the providers work independently, open VietSky, select **Check flight** and **Save signed proof**. Within 15 minutes, open SafeTrip, select **Load VietSky JSON**, choose that file and press **Verify & quote**. The file contains a signature, so keep it private. A linked provider tab opened from the Hub also checks for a new receipt periodically and when you return to it.
 
 ![Inspector following the recovery trace](docs/screens/live-trace.png)
+
+## Can I still check in by 3 p.m.?
+
+In the plan, expand **Compare 3 departures** and set **Check in by** to 15:00. The latest viable flight is VS-218 at 11:30. Its 14:30 hotel slot fits. Switch to 19:15 and VS-316 becomes possible. Turn on **No change fees** to remove its $20 option. The browser applies these limits to existing quotes. They stay out of the provider payloads. [Reproduce the request counts](docs/TESTING.md#measured-example).
+
+![Comparing three departures and their check-in times](docs/screens/compare.png)
 
 ## Four independent deployments
 
@@ -64,12 +70,12 @@ sequenceDiagram
 The [Open Agentic Web profile](https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/worldwide_agentic_web_mvp_spec.md) defines the public manifest and resolved Neuro SAN graphs. Each site exposes `/runtime.js`, `/runtime/index.js`, `/agent-manifest.json`, `/agent-network.json` and `/links.json`. The networks are generated from [scripts/networks.mjs](scripts/networks.mjs).
 
 * **Guided recovery** uses a deterministic planner in [src/hub.tsx](src/hub.tsx). The browser resolves exact names, instantiates the graphs with the reference kernel and follows a front agent's delegation to a specialist advertising the requested intent. The Hub knows travel intents. The providers publish operation names, effects and input/output schemas under `metadata.waymesh.operations`. This small cross-origin action protocol extends the profile. It does not claim compatibility with the separate Linux Foundation A2A wire protocol.
-* **AI assistant** runs the reference browser engine with the visitor's selected model and provider. A front agent can delegate, read page facts and, on the Hub, fill a recovery request for review. Model tools cannot submit a booking. Use AI model settings to configure or remove a profile. Only enter a key on a trusted device. The reference runtime can save profiles in browser storage. The guided path never needs a model.
+* **AI assistant** runs the reference browser engine with the visitor's selected model and provider. A front agent can delegate, read page facts and, on the Hub, fill a recovery request for review. For a policy question, the Hub can run a partner network locally after consent. Each provider exposes only public facts to the Hub through its own read-only bridge. Model tools cannot submit a booking. Use AI model settings to configure or remove a profile. Try asking “Ask SafeTrip what proof I need for a cancellation claim.” Only enter a key on a trusted device. The reference runtime can save profiles in browser storage. The guided path never needs a model.
 * **Provider functions** check arguments, sign or verify short-lived cancellation evidence, apply travel rules and persist independent receipts. No server orchestrates the agent networks. The Hub sends provider requests directly from the browser. A shared HMAC key is confined to the two provider functions. The public manifest and browser bundle contain no signing key.
 
 ### Trust and failure boundaries
 
-The guided runtime omits credentials, rejects redirects, allows only explicitly approved origins and forwards no private context. It limits calls to 24 per phase, concurrency to 6, graph depth to 8 and time to 45 seconds per phase. Approval is bound to the selected arguments and a request ID. The Hub compares the receipt with the selected terms and a SHA-256 digest of the approved facts. No write is automatically retried. Partial outcomes remain visible and **Check status only** reads receipts. Each provider stores a single immutable receipt per demo trip. This is not a distributed atomic transaction.
+The guided runtime omits credentials, rejects redirects, allows only explicitly approved origins and forwards no private context. It limits calls to 24 per phase, concurrency to 6, graph depth to 8 and time to 45 seconds per phase. Approval is bound to the selected arguments and a request ID. The Hub sends flight details to VietSky and only sends insurance and hotel terms to SafeTrip. It omits the proof signature from saved session state. The Hub compares the receipt with the selected terms and a SHA-256 digest of the approved facts. No write is automatically retried. Partial outcomes remain visible and **Check status only** reads receipts. Each provider stores a single immutable receipt per demo trip. This is not a distributed atomic transaction.
 
 The simulation uses browser consent and CORS. Production use would also need authenticated travelers, verifiable authorization, issuer-specific keys, retention policies and real supplier integrations. The trip identifier in a receipt link allows read access to the fictional record. Keep links and trace exports private if adapting this project. Session storage preserves approved state across refreshes in the same tab.
 

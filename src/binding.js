@@ -21,12 +21,16 @@ export function approvedFacts(site, action, args) {
     offer.departure,
     offer.arrival,
     offer.fee,
-    claim,
-    hotel,
-    benefit.claimId,
-    benefit.payout,
-    benefit.checkIn,
-    benefit.fee,
+    ...(benefit
+      ? [
+          claim,
+          hotel,
+          benefit.claimId,
+          benefit.payout,
+          benefit.checkIn,
+          benefit.fee,
+        ]
+      : []),
   ]);
 }
 export function receiptSummary(site, args) {

@@ -1,0 +1,31 @@
+{
+  "hub": "https://waymesh-hub.vercel.app/",
+  "measuredAt": "2026-12-18T10:35:28.699Z",
+  "run": "Synthetic quote followed by decline",
+  "partnerRequestsBeforeConsent": 0,
+  "readActions": {
+    "get_flight_status_and_cert": 1,
+    "verify_insurance_claim": 1,
+    "reschedule_hotel": 3
+  },
+  "signedProofUses": 4,
+  "choices": [
+    {
+      "deadline": "09:50",
+      "flight": null,
+      "canApprove": false
+    },
+    {
+      "deadline": "15:00",
+      "flight": "VS-218",
+      "canApprove": true
+    },
+    {
+      "deadline": "19:15",
+      "flight": "VS-316",
+      "canApprove": true
+    }
+  ],
+  "noFeeChoiceAt1915": "VS-218",
+  "additionalPartnerRequestsDuringComparison": 0
+}

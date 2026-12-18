@@ -1,8 +1,12 @@
 export function registerActions(actions) {
   actions.register({
     name: "read_trip",
-    description:
-      "Read the current demo trip, policy, approval stage and any confirmed receipts on this page.",
+    ...(window.policyReader
+      ? { availability: "bridge", callerOrigins: [window.policyReader] }
+      : {}),
+    description: window.policyReader
+      ? "Read public demo policy only. There is no access to any booking or visitor data."
+      : "Read the current demo trip, policy, approval stage and any confirmed receipts on this page.",
     effect: "read",
     inputSchema: {
       type: "object",

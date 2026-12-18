@@ -8,11 +8,7 @@ import { get, put } from "@vercel/blob";
 import { artifacts } from "../scripts/networks.mjs";
 import Ajv from "ajv";
 
-const offers = [
-  { code: "VS-104", departure: "07:00", arrival: "08:25", fee: 0 },
-  { code: "VS-218", departure: "11:30", arrival: "12:55", fee: 0 },
-  { code: "VS-316", departure: "16:00", arrival: "17:25", fee: 20 },
-];
+import { offers, coverage, checkIns } from "../src/policy.js";
 const memory = new Map();
 async function load(path) {
   if (!process.env.BLOB_READ_WRITE_TOKEN) return memory.get(path) ?? null;
@@ -42,16 +38,13 @@ function requireValue(valid, message) {
   if (!valid) throw Object.assign(new Error(message), { status: 400 });
 }
 const equal = (x, y) => Object.keys(y).every((k) => x[k] === y[k]);
-const coverage = { claimId: "CLM-882", payout: 150 };
 function hotel(offer) {
   requireValue(
     offers.some((o) => equal(offer, o)),
     "Unknown departure",
   );
   return {
-    checkIn: ["10:00", "14:30", "19:00"][
-      offers.findIndex((o) => o.code === offer.code)
-    ],
+    checkIn: checkIns[offers.findIndex((o) => o.code === offer.code)],
     fee: 0,
   };
 }
@@ -152,13 +145,14 @@ export function handler(role, sites, key) {
           check(certificate);
           const { trip } = certificate;
           const slot = hotel(offer);
-          requireValue(
-            equal(benefit, {
-              ...(claim ? coverage : { claimId: "none", payout: 0 }),
-              ...(move ? slot : { checkIn: "unchanged", fee: 0 }),
-            }),
-            "Quote changed. Request a fresh plan.",
-          );
+          if (role !== "air" || benefit !== undefined)
+            requireValue(
+              equal(benefit, {
+                ...(claim ? coverage : { claimId: "none", payout: 0 }),
+                ...(move ? slot : { checkIn: "unchanged", fee: 0 }),
+              }),
+              "Quote changed. Request a fresh plan.",
+            );
           requireValue(role === "air" || claim || move, "No changes selected");
           const summary = receiptSummary(role, args);
           const planHash = createHash("sha256")
