@@ -1,6 +1,6 @@
 # Waymesh third-party notices
 
-The browser runtime is a static subset of cognizant-ai-labs/agentic-web at 0cd82ff6903be79df42efb6abe1b42741f71594b, under skills/agentify-website/runtime. Its unused optional LangChain runner bundle is omitted. The runtime files retain their original notices. See https://github.com/cognizant-ai-labs/agentic-web and runtime/LICENSE.txt.
+The browser runtime is a static subset of cognizant-ai-labs/agentic-web at 0cd82ff6903be79df42efb6abe1b42741f71594b, under skills/agentify-website/runtime. Its unused optional LangChain runner bundle is omitted. Waymesh disables localhost cookie mirroring in runtime/byok.js so that credentials stay scoped to the site. The runtime files retain their original notices. See https://github.com/cognizant-ai-labs/agentic-web and runtime/LICENSE.txt.
 
 ## @cfworker/json-schema
 

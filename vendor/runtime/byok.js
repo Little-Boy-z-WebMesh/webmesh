@@ -1,10 +1,8 @@
 // byok.js - persistent browser-side BYOK profile storage.
 //
-// Keys never go in URLs. Profiles are stored in localStorage, and on loopback
-// hosts only we mirror them to a host cookie so settings follow nsDeploy across
-// localhost/127.0.0.1 ports. Do not enable cookie mirroring for non-local hosts:
-// cookies are sent to the serving host on every request. The setup applied in a
-// tab is also kept in that tab's sessionStorage, so other tabs cannot change it.
+// Modified by Waymesh: disable host-cookie mirroring, including on loopback.
+// Independent demo sites share a localhost hostname but must not share keys.
+// Profiles stay in origin-scoped localStorage, applied settings in sessionStorage.
 
 import { normalizeModelName } from "./model.js";
 
@@ -107,9 +105,7 @@ export function portableByokRouter(router) {
 }
 
 export function canUseByokCookie() {
-  if (typeof location === "undefined") return false;
-  const host = location.hostname;
-  return host === "localhost" || host === "127.0.0.1" || host === "::1" || host === "[::1]";
+  return false;
 }
 
 // Keep the key, router and model of the setup applied in this tab. Router and

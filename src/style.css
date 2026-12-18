@@ -768,6 +768,51 @@ pre {
 .assistant-settings summary {
   color: #c74716;
 }
+
+.otari-guide {
+  background: #fbfaf7;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px;
+  margin-bottom: 16px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+#assistant .otari-guide p {
+  margin: 7px 0 12px;
+}
+.otari-guide a {
+  color: #aa3b12;
+  text-decoration: underline;
+}
+.prompt-list,
+.call-tally {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.prompt-list button {
+  padding: 7px 12px;
+  border-radius: 18px;
+  border: 1px solid #ebc8b8;
+  background: white;
+  color: #9a3610;
+  font: inherit;
+  font-weight: 600;
+}
+.prompt-list button:hover {
+  background: #fff1e8;
+}
+.call-tally {
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+  column-gap: 16px;
+  font-size: 13px;
+  color: #525955;
+}
+.call-tally b {
+  color: #11654e;
+}
 .chatgrid {
   display: grid;
   grid-template-columns: minmax(200px, 1fr) minmax(0, 2fr);

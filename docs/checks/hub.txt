@@ -14,7 +14,7 @@ PASS    M2 manifest.cors: Other sites can read agent-manifest.json (CORS) (§3.2
 PASS    M3 manifest.networks: The manifest lists each network's name, front_man and hocon (§3.3)
           Lists travel_hub (front_man travel_hub_agent, hocon ./agent-network.json).
 PASS    M4 manifest.router: The manifest names a default or BYOK LLM router (§3.3, §4)
-          Default router: https://api.openai.com/v1.
+          Default router: https://api.otari.ai/api/v1.
           INFO: Neither publisher_funded nor mock is set, so the reference runtime asks the visitor for their own key before it calls the default router.
 PASS    M5 manifest.peer_policy: The manifest states a peer policy (§3.3)
           allowed_peers lists 2 partner origins.
@@ -52,11 +52,11 @@ PASS    R1 runtime.reference: How the reference runtime would run the network (n
 
 Page check: https://waymesh-hub.vercel.app/ (Chrome/159.0.8154.59, data-agent-check marks)
 PASS    P1 page.runs: The page runs its published network on a model (§3, §6)
-          The page made 7 model requests for api.openai.com with the instructions of travel_hub_agent, and it ran the tool the check asked for. The check's script stood in for the model.
+          The page made 7 model requests for api.otari.ai with the instructions of travel_hub_agent, and it ran the tool the check asked for. The check's script stood in for the model.
           INFO: The check drove the page with the page's data-agent-check marks.
           INFO: The check typed its key in the AI model settings, as a visitor would.
 INFO    P2 page.model: A real model accepts the page's request (§3, §6)
-          The check skipped the real model request, since CONFORMANCE_OPENAI_API_KEY is not set, so it didn't confirm that OpenAI accepts the page's requests.
+          The check skipped the real model request, since CONFORMANCE_OTARI_API_KEY is not set, so it didn't confirm that Otari accepts the page's requests.
 PASS    P3 page.grounded: The agents call a grounded capability (§6)
           website_read_trip was offered to travel_hub_agent, called, and its result came back.
 INFO    P4 page.asks: The page asks before an action marked irreversible (§3.1)
@@ -64,6 +64,6 @@ INFO    P4 page.asks: The page asks before an action marked irreversible (§3.1)
 PASS    P5 page.partner: The page asks before it contacts a partner (§3.2, §4)
           The page asked before it contacted safetrip. The check said no, and the page sent it nothing.
 PASS    P6 page.key: The visitor's key goes only to the model router (§4)
-          The check's key went only to the model router (api.openai.com), and the page sent no provider a key of its own.
+          The check's key went only to the model router (api.otari.ai), and the page sent no provider a key of its own.
 
 Result: PASS. The files and the page meet the Stage 1 criteria. The check skipped the real model request (no key was set), so it didn't confirm that a real model accepts the page's requests.

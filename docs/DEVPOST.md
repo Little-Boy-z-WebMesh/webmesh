@@ -24,7 +24,7 @@ Select **Clear limits**, then choose VS-104 to leave at 07:00 and check in at 10
 
 Three independent HTTPS origins publish resolved Neuro SAN graphs, manifests and links. The caller loads the exact named networks and runs the orchestration in JavaScript. Providers advertise action names and JSON schemas through a small project extension. The guided planner applies deterministic travel rules and uses the quoted times and prices. The airline receives only flight-related terms when the Hub confirms. Insurance and lodging details go to SafeTrip.
 
-The optional assistant uses the reference browser engine and a visitor-selected model. After consent, a partner network runs in the caller's browser and reads public facts through a restricted bridge on its own origin. It can explain policy and help fill the request. The traveler owns the final decision.
+The optional assistant uses the reference browser engine and defaults to [Mozilla Otari](https://github.com/Little-Boy-z-WebMesh/webmesh/blob/main/docs/OTARI.md). The visitor controls the model and spending limit. After consent, a partner network runs in the caller's browser and reads public facts through a restricted bridge on its own origin. It can explain policy, draft the request, compare current quotes and read the confirmed receipts. The traveler owns the final decision.
 
 ## Challenges
 

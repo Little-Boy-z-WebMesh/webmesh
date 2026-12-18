@@ -27,7 +27,7 @@ for (const [site, name, fact] of [
           contacts.push(JSON.stringify([r.url(), r.postData(), r.headers()]));
       });
       // Intercept the model only. Both networks and the bridge are real HTTP documents.
-      await page.route("https://api.openai.com/**", async (route) => {
+      await page.route("https://api.otari.ai/**", async (route) => {
         const request = route.request(),
           index = requests.length;
         requests.push(request.postData() ?? "");

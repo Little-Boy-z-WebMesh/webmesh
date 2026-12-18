@@ -12,7 +12,7 @@ Use [Travel Hub](https://waymesh-hub.vercel.app/) as the primary URL. The Inspec
 | Page interaction | Travel Hub hosts a guided planner and an optional assistant with configurable model profiles. The local actions read trip facts and prepare a request for review. |
 | Composition | [Reference engine tests](../tests/assistant.spec.ts) approve one peer at a time and check that public policy enters the caller’s model turn. The scripted router receives a stand-in key. The provider sees neither that key nor the private marker. |
 | Consent and controls | [Browser tests](../tests/recovery.spec.ts) check refusal before contact and before writes, malformed graphs, receipts and lost responses. [Limits tests](../tests/limits.spec.ts) check denied origins, data separation, unavailable storage and local selection. |
-| Stage 1 | The [three public reports](TESTING.md) cover files and browser behavior. Model replies were scripted. Live model acceptance remains unverified. |
+| Stage 1 | The [three public reports](TESTING.md) cover files and browser behavior. Model replies were scripted. Live model acceptance remains unverified. See the [Otari walkthrough](OTARI.md) for the full trip and the P2 command. |
 | Testing access | The guided demo uses no key, account or paid service for the visitor. Keep the sites public and the two private stores available through the end of judging on 18 January 2027 at 17:00 Pacific time. |
 
 ## Second stage

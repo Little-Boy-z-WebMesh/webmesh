@@ -1,3 +1,4 @@
+import { OtariGuide } from "./OtariGuide";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   ArrowUpRight,
@@ -103,12 +104,16 @@ export function Header() {
   );
 }
 export function Assistant() {
+  const [trace, setTrace] = useState<EventTarget>();
   const [problem, setProblem] = useState("");
   useEffect(() => {
     const entry = "/runtime/index.js";
     import(entry)
       .then(({ boot }) => boot("#agent-app", { originUrl: location.origin }))
-      .then(() => {
+      .then(({ trace }) => {
+        setTrace(trace);
+        if (location.hash === "#assistant")
+          document.getElementById("assistant")?.scrollIntoView();
         document
           .querySelector("#ns-input")
           ?.setAttribute("data-agent-check", "input");
@@ -135,6 +140,7 @@ export function Assistant() {
           <summary>AI model settings</summary>
           <div data-ns-slot="settings" />
         </details>
+        {role === "hub" && trace && <OtariGuide trace={trace} />}
         <div className="chatgrid">
           <div data-ns-slot="agents" />
           <div data-ns-slot="chat" />

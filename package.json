@@ -6,7 +6,9 @@
     "test": "playwright test",
     "build": "node scripts/build.mjs",
     "dev": "node scripts/dev.mjs",
-    "check": "tsc --noEmit"
+    "check": "tsc --noEmit",
+    "check:otari": "powershell.exe -NoProfile -File scripts/check-otari.ps1",
+    "check:otari:live": "powershell.exe -NoProfile -File scripts/check-otari.ps1 -Live -AllSites"
   },
   "author": "Little-Boy-z-WebMesh",
   "license": "MIT",
